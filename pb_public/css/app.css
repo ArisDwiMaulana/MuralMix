@@ -1,0 +1,77 @@
+/* MuralMix AI — Custom Styling */
+
+@layer utilities {
+  /* Smooth transitions */
+  .transition-all-custom {
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #0f172a;
+}
+::-webkit-scrollbar-thumb {
+  background: #334155;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #475569;
+}
+
+/* Dropzone drag-over state */
+.drag-over {
+  border-color: #6366f1 !important;
+  background-color: rgba(99, 102, 241, 0.08) !important;
+  transform: scale(1.01);
+}
+
+/* Eyedropper canvas cursor */
+.cursor-eyedropper {
+  cursor: crosshair;
+}
+
+/* Loupe container overlay */
+#loupe-overlay {
+  pointer-events: none;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.5);
+  border: 3px solid #ffffff;
+  border-radius: 50%;
+  overflow: hidden;
+}
+
+/* Color swatch hover */
+.color-swatch-item {
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;
+}
+.color-swatch-item:hover {
+  transform: translateY(-3px) scale(1.05);
+}
+
+
+
+/* Pigment progress bar transitions */
+.pigment-segment {
+  transition: width 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Subtle backdrop blur */
+.glass-panel {
+  background: rgba(30, 41, 59, 0.7);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* Pulse animation for active color picking */
+@keyframes picker-pulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.15); opacity: 0.8; }
+}
+.animate-picker-pulse {
+  animation: picker-pulse 1.5s infinite;
+}

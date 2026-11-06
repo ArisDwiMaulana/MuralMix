@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MuralMix AI — Platform Peracik Cat Fisik & Mural Cerdas</title>
+  <meta name="description" content="Ekstrak warna digital dari desain atau foto dinding dan racik cat fisik secara presisi menggunakan AI berbasis subtractive pigment mixing.">
+  <link rel="icon" type="image/svg+xml" href="/assets/logo.svg">
+  
+  <!-- Tailwind CSS v4 Browser Compiler (Vendored Local) -->
+  <script src="/libs/tailwindcss.browser.js"></script>
+  
+  <!-- Custom Application Styling -->
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans antialiased selection:bg-slate-700 selection:text-white flex flex-col">
+
+  <!-- TOP NAVBAR -->
+  <header class="sticky top-0 z-40 border-b border-slate-800 bg-slate-900/90 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      
+      <!-- Brand & Logo -->
+      <div class="flex items-center gap-3">
+        <img src="/assets/logo.svg" alt="MuralMix AI Logo" class="w-10 h-10 drop-shadow">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-xl font-bold tracking-tight text-white">
+              MuralMix AI
+            </span>
+            <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+              v1.0
+            </span>
+          </div>
+          <p class="text-xs text-slate-400 hidden sm:block">Peracik Cat Fisik Mural Berbasis AI</p>
+        </div>
+      </div>
+
+      <!-- Quick Actions / Navigation -->
+      <div class="flex items-center gap-3">
+        <button id="btn-open-projects" type="button" class="inline-flex items-center gap-2 px-3.5 py-1.5 text-sm font-medium text-slate-300 hover:text-white bg-slate-800/80 hover:bg-slate-700/80 rounded-lg border border-slate-700 transition">
+          <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 19a2 2 0 01-2-2V7a2 2 0 012-2h4l2 2h4a2 2 0 012 2v1M5 19h14a2 2 0 002-2v-5a2 2 0 00-2-2H9a2 2 0 00-2 2v5a2 2 0 01-2 2z"/>
+          </svg>
+          <span class="hidden sm:inline">Proyek Tersimpan</span>
+          <span id="saved-projects-badge" class="px-1.5 py-0.2 text-xs rounded-full bg-slate-700 text-slate-300 font-mono">0</span>
+        </button>
+
+        <a href="#about" id="btn-quick-help" class="p-2 text-slate-400 hover:text-slate-200 rounded-lg hover:bg-slate-800 transition" title="Panduan Penggunaan">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN WRAPPER -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+
+    <!-- HERO / BANNER -->
+    <section class="rounded-2xl bg-slate-900 p-6 sm:p-8 border border-slate-800">
+      <div class="max-w-3xl space-y-3">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700">
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          Subtractive Pigment Mixing Engine
+        </div>
+        <h1 class="text-2xl sm:text-4xl font-bold tracking-tight text-white leading-tight">
+          Petakan Warna Digital, <span class="text-blue-400">Racik Cat Fisik</span> dengan Takaran Pasti.
+        </h1>
+        <p class="text-slate-300 text-sm sm:text-base leading-relaxed">
+          Unggah desain digital atau potret langsung dinding proyek mural Anda. AI akan mengekstrak kode warna, mengalkulasi takaran pigmen dasar (Putih, Hitam, Merah, Kuning, Biru), dan menghitung volume dalam satuan Liter/mL sesuai luas dinding fisik.
+        </p>
+      </div>
+    </section>
+
+    <!-- STEP 1: DUAL IMAGE INPUT SECTION -->
+    <section id="section-image-input" class="space-y-4">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="flex items-center justify-center w-7 h-7 rounded-full bg-slate-800 text-slate-200 border border-slate-700 font-bold text-xs">1</span>
+          <h2 class="text-lg font-bold text-white">Input Gambar Sumber</h2>
+        </div>
+        <span class="text-xs text-slate-400">Format: PNG, JPG, WEBP (Max 15MB)</span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        
+        <!-- DROPZONE CARD -->
+        <div id="dropzone-area" class="group relative flex flex-col items-center justify-center p-8 border-2 border-dashed border-slate-700 hover:border-slate-500 rounded-2xl bg-slate-900/60 hover:bg-slate-900/90 transition-all cursor-pointer text-center">
+          <input type="file" id="file-input" accept="image/png, image/jpeg, image/webp" class="sr-only">
+          
+          <div class="w-14 h-14 mb-4 rounded-2xl bg-slate-800 flex items-center justify-center text-slate-400 group-hover:scale-110 group-hover:bg-slate-750 transition">
+            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+            </svg>
+          </div>
+
+          <h3 class="text-base font-semibold text-white mb-1">Unggah Desain Digital</h3>
+          <p class="text-xs text-slate-400 max-w-xs mb-3">Tarik & lepaskan file gambar karya seni Anda ke sini, atau klik untuk memilih file dari komputer/HP.</p>
+          <span class="inline-flex items-center px-3 py-1 rounded-md text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700">Pilih Berkas</span>
+        </div>
+
+        <!-- CAMERA CAPTURE CARD -->
+        <div class="flex flex-col justify-between p-6 rounded-2xl border border-slate-800 bg-slate-900/60 space-y-4">
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2.5">
+                <div class="w-10 h-10 rounded-xl bg-blue-500/10 flex items-center justify-center text-blue-400">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
+                  </svg>
+                </div>
+                <div>
+                  <h3 class="text-base font-semibold text-white">Potret Kamera Dinding</h3>
+                  <p class="text-xs text-slate-400">Ambil foto kondisi dinding aktual di lokasi</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Lighting Disclaimer Box -->
+            <div class="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs leading-relaxed space-y-1">
+              <div class="flex items-center gap-1.5 font-semibold text-amber-200">
+                <svg class="w-4 h-4 shrink-0 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                </svg>
+                Disclaimer Pencahayaan Lokasi
+              </div>
+              <p class="text-slate-300 text-[11px]">
+                Warna dari foto kamera sangat dipengaruhi oleh suhu lampu & bayangan. Untuk akurasi optimal, gunakan pencahayaan merata atau upload file desain digital murni.
+              </p>
+            </div>
+          </div>
+
+          <button id="btn-open-camera" type="button" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-medium text-sm text-white bg-blue-600 hover:bg-blue-500 shadow-lg shadow-blue-500/20 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
+            </svg>
+            Buka Kamera HP / Webcam
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 2: CANVAS & INTERACTIVE WORKSPACE SECTION (Initially hidden until image loaded) -->
+    <section id="section-canvas-workspace" class="hidden space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-slate-800">
+        <div class="flex items-center gap-2">
+          <span class="flex items-center justify-center w-7 h-7 rounded-full bg-slate-800 text-slate-200 border border-slate-700 font-bold text-xs">2</span>
+          <div>
+            <h2 class="text-lg font-bold text-white">Eksplorasi & Pencuplik Warna</h2>
+            <p class="text-xs text-slate-400">Gunakan Eyedropper berkaca pembesar atau ekstrak palet dominan otomatis</p>
+          </div>
+        </div>
+
+        <!-- Canvas Toolbar -->
+        <div class="flex items-center gap-2 flex-wrap">
+          <button id="btn-toggle-eyedropper" type="button" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white hover:bg-blue-500 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21a4 4 0 01-4-4 4 4 0 014-4c1.1 0 2 .9 2 2v2a2 2 0 002 2h2a2 2 0 012 2c0 1.1-.9 2-2 2H7zM14 7l7-7m-5 9l4-4"/>
+            </svg>
+            <span id="eyedropper-btn-label">Eyedropper: Aktif</span>
+          </button>
+
+          <button id="btn-extract-palette" type="button" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-200 hover:bg-slate-700 border border-slate-700 transition">
+            <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21a4 4 0 01-4-4 4 4 0 014-4c1.1 0 2 .9 2 2v2a2 2 0 002 2h2a2 2 0 012 2c0 1.1-.9 2-2 2H7z"/>
+            </svg>
+            <span>Ekstrak Palet Dominan</span>
+          </button>
+
+          <button id="btn-reset-image" type="button" class="px-3 py-1.5 rounded-lg text-xs text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition">
+            Ganti Gambar
+          </button>
+        </div>
+      </div>
+
+      <!-- MAIN WORKSPACE SPLIT (Canvas Left, Live Inspector Right) -->
+      <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+        
+        <!-- CANVAS CONTAINER (Col 3) -->
+        <div class="lg:col-span-3 flex flex-col items-center justify-center p-3 rounded-2xl bg-slate-900 border border-slate-800 relative overflow-hidden min-h-[420px]">
+          <div id="canvas-wrapper" class="relative max-w-full overflow-auto max-h-[600px] rounded-xl flex items-center justify-center">
+            <!-- HTML5 Interactive Canvas -->
+            <canvas id="main-canvas" class="max-w-full h-auto rounded-lg cursor-crosshair shadow-2xl block"></canvas>
+            
+            <!-- Loupe Magnifier Canvas Element (Controlled by Canvas Engine) -->
+            <canvas id="loupe-canvas" width="150" height="150" class="absolute pointer-events-none rounded-full hidden border-4 border-white shadow-2xl z-30"></canvas>
+          </div>
+
+          <div class="mt-3 flex items-center justify-between w-full px-2 text-xs text-slate-400">
+            <span>Arahkan kursor ke gambar untuk memperbesar pixel. Klik untuk memilih warna.</span>
+            <span id="canvas-dimensions-label" class="font-mono text-[11px]">0 × 0 px</span>
+          </div>
+        </div>
+
+        <!-- LIVE COLOR INSPECTOR (Col 1) -->
+        <div class="lg:col-span-1 space-y-4">
+          
+          <!-- Live Cursor Hover Swatch Card -->
+          <div class="p-4 rounded-2xl bg-slate-900 border border-slate-800 space-y-3">
+            <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider">Warna Kursor (Live)</h3>
+            
+            <div class="flex items-center gap-3">
+              <div id="live-color-swatch" class="w-14 h-14 rounded-xl border border-white/20 shadow-inner transition-colors duration-75" style="background-color: #6366F1;"></div>
+              <div>
+                <span id="live-hex-label" class="text-lg font-black font-mono text-white tracking-wider">#6366F1</span>
+                <p id="live-rgb-label" class="text-xs text-slate-400 font-mono">RGB(99, 102, 241)</p>
+              </div>
+            </div>
+            
+            <p class="text-[11px] text-slate-400 leading-normal">
+              Klik pada titik gambar untuk mengunci warna ini ke palet racikan Anda.
+            </p>
+          </div>
+
+          <!-- Locked / Active Selected Color Card -->
+          <div id="selected-color-card" class="p-4 rounded-2xl bg-slate-900 border border-slate-700 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold text-slate-300 uppercase tracking-wider">Warna Terpilih</h3>
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            </div>
+
+            <div class="flex items-center gap-3">
+              <div id="selected-color-swatch" class="w-12 h-12 rounded-xl border border-white/20 shadow-md" style="background-color: #E85D3A;"></div>
+              <div>
+                <span id="selected-hex-label" class="text-base font-black font-mono text-white">#E85D3A</span>
+                <p id="selected-rgb-label" class="text-[11px] text-slate-400 font-mono">RGB(232, 93, 58)</p>
+              </div>
+            </div>
+
+            <div class="pt-2 border-t border-slate-800 flex items-center justify-between">
+              <span class="text-xs text-slate-400">Input Manual:</span>
+              <input type="text" id="manual-hex-input" placeholder="#E85D3A" maxlength="7" class="w-24 px-2 py-1 text-xs font-mono text-center rounded-lg bg-slate-800 border border-slate-700 text-white focus:outline-none focus:border-blue-500">
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 3: COLOR PALETTE & BATCH SELECTION -->
+    <section id="section-palette" class="hidden space-y-4">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="flex items-center justify-center w-7 h-7 rounded-full bg-slate-800 text-slate-200 border border-slate-700 font-bold text-xs">3</span>
+          <h2 class="text-lg font-bold text-white">Palet Warna Hasil Ekstraksi</h2>
+        </div>
+        <span id="palette-count-label" class="text-xs text-slate-400">0 warna dalam palet</span>
+      </div>
+
+      <!-- Swatches Grid -->
+      <div id="palette-swatches-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3 p-4 rounded-2xl bg-slate-900 border border-slate-800">
+        <!-- Dynamically populated by JS -->
+      </div>
+    </section>
+
+    <!-- STEP 4: PAINT VOLUME SCALING CALCULATOR -->
+    <section id="section-calculator" class="hidden space-y-4">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="flex items-center justify-center w-7 h-7 rounded-full bg-slate-800 text-slate-200 border border-slate-700 font-bold text-xs">4</span>
+          <h2 class="text-lg font-bold text-white">Kalkulasi Area & Volume Cat</h2>
+        </div>
+        <span class="text-xs text-slate-400">Standar Daya Sebar: 10 m²/L</span>
+      </div>
+
+      <div class="p-6 rounded-2xl bg-slate-900 border border-slate-800 grid grid-cols-1 md:grid-cols-3 gap-6">
+        
+        <!-- Input Luas Dinding -->
+        <div class="space-y-2">
+          <label for="wall-area-input" class="block text-xs font-semibold text-slate-300">
+            Luas Area Dinding Fisik (m²) <span class="text-amber-400">*</span>
+          </label>
+          <div class="relative">
+            <input type="number" id="wall-area-input" value="15" min="0.1" max="1000" step="0.5" class="w-full pl-4 pr-12 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white font-bold text-lg focus:outline-none focus:border-blue-500">
+            <span class="absolute right-4 top-3 text-xs font-bold text-slate-400 font-mono">m²</span>
+          </div>
+          <p class="text-[11px] text-slate-400">Contoh: Dinding 3m × 5m = 15 m²</p>
+        </div>
+
+        <!-- Selector Daya Sebar -->
+        <div class="space-y-2">
+          <label for="coverage-rate-select" class="block text-xs font-semibold text-slate-300">
+            Daya Sebar Cat (m² per Liter)
+          </label>
+          <select id="coverage-rate-select" class="w-full px-4 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm focus:outline-none focus:border-blue-500">
+            <option value="12">12 m²/Liter (Permukaan Dinding Sangat Halus)</option>
+            <option value="10" selected>10 m²/Liter (Standar Cat Tembok / Emulsi)</option>
+            <option value="8">8 m²/Liter (Permukaan Kasar / Berpori / Acian Baru)</option>
+          </select>
+          <p class="text-[11px] text-slate-400">Menentukan tingkat absorpsi cat pada dinding</p>
+        </div>
+
+        <!-- Estimasi Cepat & Tombol Racik AI -->
+        <div class="flex flex-col justify-between space-y-3 p-4 rounded-xl bg-slate-800/60 border border-slate-700/60">
+          <div class="flex items-center justify-between">
+            <span class="text-xs text-slate-400">Kebutuhan Total Cat:</span>
+            <span id="estimated-liters-badge" class="text-lg font-black font-mono text-emerald-400">1.50 Liter</span>
+          </div>
+
+          <button id="btn-mix-ai" type="button" class="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-semibold text-sm text-white bg-blue-600 hover:bg-blue-500 transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/>
+            </svg>
+            Racik Cat dengan Gemini AI
+          </button>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- STEP 5: RECIPE RESULTS PRESENTATION -->
+    <section id="section-results" class="hidden space-y-4">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="flex items-center justify-center w-7 h-7 rounded-full bg-slate-800 text-slate-200 border border-slate-700 font-bold text-xs">5</span>
+          <h2 class="text-lg font-bold text-white">Hasil Resep & Takaran Fisik AI</h2>
+        </div>
+        
+        <!-- Recipe Actions -->
+        <div class="flex items-center gap-2">
+          <button id="btn-export-recipe" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-200 hover:bg-slate-700 border border-slate-700 transition">
+            <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+            </svg>
+            Ekspor Kartu (PNG)
+          </button>
+
+          <button id="btn-save-project" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white hover:bg-blue-500 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/>
+            </svg>
+            Simpan ke Proyek
+          </button>
+        </div>
+      </div>
+
+      <!-- RECIPE CARD CONTAINER -->
+      <div id="recipe-cards-container" class="space-y-6">
+        <!-- Rendered dynamically by UI components -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- CAMERA MODAL OVERLAY -->
+  <div id="camera-modal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-xl w-full overflow-hidden shadow-2xl space-y-4 p-5">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+        <div class="flex items-center gap-2">
+          <span class="w-3 h-3 rounded-full bg-emerald-400 animate-pulse"></span>
+          <h3 class="text-base font-bold text-white">Kamera Dinding Mural Aktif</h3>
+        </div>
+        <button id="btn-close-camera" type="button" class="text-slate-400 hover:text-white p-1 rounded-lg">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Live Video Element -->
+      <div class="relative bg-black rounded-xl overflow-hidden aspect-video flex items-center justify-center">
+        <video id="camera-video" autoplay playsinline class="w-full h-full object-cover"></video>
+        <div class="absolute inset-0 pointer-events-none border-2 border-dashed border-white/20 rounded-xl"></div>
+      </div>
+
+      <!-- Controls -->
+      <div class="flex items-center justify-between pt-2">
+        <button id="btn-switch-camera" type="button" class="px-3 py-2 text-xs font-medium text-slate-300 bg-slate-800 rounded-xl hover:bg-slate-700 transition">
+          Ganti Kamera (Depan/Belakang)
+        </button>
+        <button id="btn-capture-photo" type="button" class="px-6 py-2.5 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-500 rounded-xl transition">
+          Jepret & Cuplik Warna
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SAVED PROJECTS MODAL -->
+  <div id="projects-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden shadow-2xl p-6">
+      <div class="flex items-center justify-between pb-4 border-b border-slate-800">
+        <div>
+          <h3 class="text-lg font-bold text-white">Koleksi Proyek Mural & Resep</h3>
+          <p class="text-xs text-slate-400">Database SQLite PocketBase Lokal</p>
+        </div>
+        <button id="btn-close-projects" type="button" class="text-slate-400 hover:text-white p-1 rounded-lg">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <div id="projects-list-container" class="flex-1 overflow-y-auto py-4 space-y-3">
+        <p class="text-xs text-slate-500 text-center py-8">Belum ada proyek mural yang disimpan.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- GLOBAL AI LOADING SPINNER OVERLAY -->
+  <div id="ai-loading-overlay" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-md hidden flex flex-col items-center justify-center space-y-4 p-4 text-center">
+    <div class="relative">
+      <div class="w-16 h-16 rounded-full border-4 border-slate-800 border-t-blue-500 animate-spin"></div>
+      <img src="/assets/logo.svg" alt="MuralMix AI" class="w-8 h-8 absolute inset-0 m-auto">
+    </div>
+    <div class="space-y-1">
+      <h3 class="text-lg font-bold text-white">Google Gemini Sedang Meracik Pigmen...</h3>
+      <p class="text-xs text-slate-400 max-w-sm">Menganalisis panjang gelombang warna & mengalkulasi takaran pigmen fisik dalam satuan mililiter.</p>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none"></div>
+
+  <!-- FOOTER -->
+  <footer class="mt-auto border-t border-slate-800/80 bg-slate-900/60 py-6">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+      <p>© 2026 MuralMix AI — Dirancang khusus untuk seniman mural & pengrajin DIY.</p>
+      <div class="flex items-center gap-4">
+        <span>Subtractive Mixing Engine</span>
+        <span>•</span>
+        <span>PocketBase Micro-Backend</span>
+        <span>•</span>
+        <span>Gemini 2.5 Flash</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- SCRIPT INCLUSION -->
+  <!-- 1. PocketBase JS SDK -->
+  <script src="/libs/pocketbase.umd.js"></script>
+
+  <!-- 2. Application Logic Modules (Initialized in subsequent phases) -->
+  <script src="/js/ui-components.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>
