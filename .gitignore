@@ -1,0 +1,11 @@
+# PocketBase data and local database
+pb_data/
+
+# Environment variables
+.env
+
+# System & IDE files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
