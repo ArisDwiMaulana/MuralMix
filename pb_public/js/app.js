@@ -1,6 +1,7 @@
 /**
  * MuralMix AI — Main Application Controller
- * Fase 2: Layout orchestration, dropzone, camera modal, volume preview
+ * Fase 3: Canvas engine orchestration, interactive loupe magnifier,
+ * real-time color inspector, manual HEX input, and camera capture.
  */
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -8,14 +9,29 @@ document.addEventListener('DOMContentLoaded', () => {
   const dropzoneArea = document.getElementById('dropzone-area');
   const fileInput = document.getElementById('file-input');
   const btnResetImage = document.getElementById('btn-reset-image');
-  
+
   // Sections
   const sectionImageInput = document.getElementById('section-image-input');
   const sectionCanvasWorkspace = document.getElementById('section-canvas-workspace');
   const sectionPalette = document.getElementById('section-palette');
   const sectionCalculator = document.getElementById('section-calculator');
   const sectionResults = document.getElementById('section-results');
-  
+
+  // Eyedropper Toolbar Elements
+  const btnToggleEyedropper = document.getElementById('btn-toggle-eyedropper');
+  const eyedropperBtnLabel = document.getElementById('eyedropper-btn-label');
+
+  // Live Inspector Elements
+  const liveColorSwatch = document.getElementById('live-color-swatch');
+  const liveHexLabel = document.getElementById('live-hex-label');
+  const liveRgbLabel = document.getElementById('live-rgb-label');
+
+  // Selected Color Elements
+  const selectedColorSwatch = document.getElementById('selected-color-swatch');
+  const selectedHexLabel = document.getElementById('selected-hex-label');
+  const selectedRgbLabel = document.getElementById('selected-rgb-label');
+  const manualHexInput = document.getElementById('manual-hex-input');
+
   // Camera Modal Elements
   const btnOpenCamera = document.getElementById('btn-open-camera');
   const cameraModal = document.getElementById('camera-modal');
@@ -23,25 +39,72 @@ document.addEventListener('DOMContentLoaded', () => {
   const cameraVideo = document.getElementById('camera-video');
   const btnCapturePhoto = document.getElementById('btn-capture-photo');
   const btnSwitchCamera = document.getElementById('btn-switch-camera');
-  
+
   // Projects Modal Elements
   const btnOpenProjects = document.getElementById('btn-open-projects');
   const projectsModal = document.getElementById('projects-modal');
   const btnCloseProjects = document.getElementById('btn-close-projects');
-  
+
   // Calculator Elements
   const wallAreaInput = document.getElementById('wall-area-input');
   const coverageRateSelect = document.getElementById('coverage-rate-select');
   const estimatedLitersBadge = document.getElementById('estimated-liters-badge');
   const btnMixAI = document.getElementById('btn-mix-ai');
-  
-  // State variables
-  let cameraStream = null;
-  let currentFacingMode = 'environment';
-  let activeImage = null;
 
   // ==========================================
-  // 1. DROPZONE & FILE INPUT HANDLERS
+  // 1. INITIALIZE CANVAS ENGINE (Fase 3)
+  // ==========================================
+  CanvasEngine.init({
+    mainCanvas: '#main-canvas',
+    loupeCanvas: '#loupe-canvas',
+    canvasWrapper: '#canvas-wrapper',
+    onHover: (color) => {
+      if (liveColorSwatch) liveColorSwatch.style.backgroundColor = color.hex;
+      if (liveHexLabel) liveHexLabel.textContent = color.hex;
+      if (liveRgbLabel) liveRgbLabel.textContent = color.rgbString;
+    },
+    onSelect: (color) => {
+      if (selectedColorSwatch) selectedColorSwatch.style.backgroundColor = color.hex;
+      if (selectedHexLabel) selectedHexLabel.textContent = color.hex;
+      if (selectedRgbLabel) selectedRgbLabel.textContent = color.rgbString;
+      if (manualHexInput && document.activeElement !== manualHexInput) {
+        manualHexInput.value = color.hex;
+      }
+      UI.showToast(`Warna terkunci: ${color.hex}`, 'info');
+    }
+  });
+
+  // Eyedropper Toggle Button
+  if (btnToggleEyedropper) {
+    btnToggleEyedropper.addEventListener('click', () => {
+      const active = CanvasEngine.toggleEyedropper();
+      if (active) {
+        btnToggleEyedropper.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white hover:bg-blue-500 transition';
+        if (eyedropperBtnLabel) eyedropperBtnLabel.textContent = 'Eyedropper: Aktif';
+        UI.showToast('Eyedropper aktif: Arahkan kursor ke gambar dan klik warna yang diinginkan.', 'info');
+      } else {
+        btnToggleEyedropper.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700 transition';
+        if (eyedropperBtnLabel) eyedropperBtnLabel.textContent = 'Eyedropper: Nonaktif';
+        UI.showToast('Eyedropper dinonaktifkan.', 'info');
+      }
+    });
+  }
+
+  // Manual HEX Input
+  if (manualHexInput) {
+    manualHexInput.addEventListener('input', (e) => {
+      let val = e.target.value.trim();
+      if (!val.startsWith('#') && val.length > 0) {
+        val = '#' + val;
+      }
+      if (/^#[0-9A-Fa-f]{6}$/.test(val)) {
+        CanvasEngine.setSelectedColor(val);
+      }
+    });
+  }
+
+  // ==========================================
+  // 2. DROPZONE & FILE INPUT HANDLERS
   // ==========================================
   if (dropzoneArea && fileInput) {
     dropzoneArea.addEventListener('click', () => fileInput.click());
@@ -83,39 +146,22 @@ document.addEventListener('DOMContentLoaded', () => {
     reader.onload = (e) => {
       const img = new Image();
       img.onload = () => {
-        activeImage = img;
-        displayLoadedImage(img);
-        UI.showToast(`Gambar berhasil dimuat: ${file.name}`, 'success');
+        const dims = CanvasEngine.loadImage(img);
+        const dimLabel = document.getElementById('canvas-dimensions-label');
+        if (dimLabel && dims) {
+          dimLabel.textContent = `${dims.width} × ${dims.height} px`;
+        }
+
+        sectionCanvasWorkspace.classList.remove('hidden');
+        sectionPalette.classList.remove('hidden');
+        sectionCalculator.classList.remove('hidden');
+        sectionCanvasWorkspace.scrollIntoView({ behavior: 'smooth' });
+
+        UI.showToast(`Gambar dimuat: ${file.name}`, 'success');
       };
       img.src = e.target.result;
     };
     reader.readAsDataURL(file);
-  }
-
-  function displayLoadedImage(img) {
-    const canvas = document.getElementById('main-canvas');
-    if (!canvas) return;
-
-    // Set resolusi canvas sesuai dimensi gambar asli
-    canvas.width = img.naturalWidth || img.width;
-    canvas.height = img.naturalHeight || img.height;
-
-    const ctx = canvas.getContext('2d');
-    ctx.drawImage(img, 0, 0);
-
-    // Update dimensi label
-    const dimLabel = document.getElementById('canvas-dimensions-label');
-    if (dimLabel) {
-      dimLabel.textContent = `${canvas.width} × ${canvas.height} px`;
-    }
-
-    // Tampilkan section canvas, palet, dan kalkulator
-    sectionCanvasWorkspace.classList.remove('hidden');
-    sectionPalette.classList.remove('hidden');
-    sectionCalculator.classList.remove('hidden');
-
-    // Scroll mulus ke workspace
-    sectionCanvasWorkspace.scrollIntoView({ behavior: 'smooth' });
   }
 
   // Tombol Ganti Gambar
@@ -131,86 +177,62 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // ==========================================
-  // 2. CAMERA CAPTURE ENGINE
+  // 3. CAMERA CAPTURE ENGINE
   // ==========================================
   if (btnOpenCamera && cameraModal) {
     btnOpenCamera.addEventListener('click', async () => {
       cameraModal.classList.remove('hidden');
-      await startCameraStream(currentFacingMode);
+      const res = await CanvasEngine.startCamera(cameraVideo, 'environment');
+      if (!res.success) {
+        UI.showToast('Gagal mengakses kamera. Periksa izin kamera pada browser Anda.', 'error');
+        cameraModal.classList.add('hidden');
+      }
     });
 
     btnCloseCamera.addEventListener('click', () => {
-      stopCameraStream();
+      CanvasEngine.stopCamera();
       cameraModal.classList.add('hidden');
     });
 
     if (btnSwitchCamera) {
       btnSwitchCamera.addEventListener('click', async () => {
-        currentFacingMode = currentFacingMode === 'environment' ? 'user' : 'environment';
-        await startCameraStream(currentFacingMode);
+        const res = await CanvasEngine.switchCamera(cameraVideo);
+        if (!res.success) {
+          UI.showToast('Gagal mengganti kamera.', 'error');
+        }
       });
     }
 
     if (btnCapturePhoto) {
       btnCapturePhoto.addEventListener('click', () => {
-        if (!cameraVideo || !cameraVideo.videoWidth) return;
+        const img = CanvasEngine.captureCameraToImage(cameraVideo);
+        if (img) {
+          img.onload = () => {
+            const dims = CanvasEngine.loadImage(img);
+            const dimLabel = document.getElementById('canvas-dimensions-label');
+            if (dimLabel && dims) {
+              dimLabel.textContent = `${dims.width} × ${dims.height} px`;
+            }
 
-        const offCanvas = document.createElement('canvas');
-        offCanvas.width = cameraVideo.videoWidth;
-        offCanvas.height = cameraVideo.videoHeight;
-        const offCtx = offCanvas.getContext('2d');
-        offCtx.drawImage(cameraVideo, 0, 0);
+            CanvasEngine.stopCamera();
+            cameraModal.classList.add('hidden');
 
-        const img = new Image();
-        img.onload = () => {
-          activeImage = img;
-          displayLoadedImage(img);
-          stopCameraStream();
-          cameraModal.classList.add('hidden');
-          UI.showToast('Foto dinding berhasil diambil dari kamera!', 'success');
-        };
-        img.src = offCanvas.toDataURL('image/jpeg', 0.95);
+            sectionCanvasWorkspace.classList.remove('hidden');
+            sectionPalette.classList.remove('hidden');
+            sectionCalculator.classList.remove('hidden');
+            sectionCanvasWorkspace.scrollIntoView({ behavior: 'smooth' });
+
+            UI.showToast('Foto dinding berhasil diambil dan siap dicuplik!', 'success');
+          };
+        } else {
+          UI.showToast('Gagal menangkap frame kamera.', 'error');
+        }
       });
     }
   }
 
-  async function startCameraStream(facingMode) {
-    stopCameraStream();
-    try {
-      const constraints = {
-        video: {
-          facingMode: { ideal: facingMode },
-          width: { ideal: 1280 },
-          height: { ideal: 720 }
-        },
-        audio: false
-      };
-      cameraStream = await navigator.mediaDevices.getUserMedia(constraints);
-      cameraVideo.srcObject = cameraStream;
-    } catch (err) {
-      console.warn('Gagal membuka kamera dengan facingMode ideal, mencoba fallback default:', err);
-      try {
-        cameraStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
-        cameraVideo.srcObject = cameraStream;
-      } catch (fallbackErr) {
-        UI.showToast('Gagal mengakses kamera. Pastikan izin akses kamera telah diberikan.', 'error');
-        cameraModal.classList.add('hidden');
-      }
-    }
-  }
-
-  function stopCameraStream() {
-    if (cameraStream) {
-      cameraStream.getTracks().forEach(track => track.stop());
-      cameraStream = null;
-    }
-    if (cameraVideo) {
-      cameraVideo.srcObject = null;
-    }
-  }
-
   // ==========================================
-  // 3. VOLUME CALCULATOR LIVE UPDATE
+  // 4. VOLUME CALCULATOR LIVE UPDATE
   // ==========================================
   function updateEstimatedVolume() {
     const area = parseFloat(wallAreaInput.value) || 0;
@@ -230,7 +252,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // ==========================================
-  // 4. PROJECTS MODAL
+  // 5. PROJECTS MODAL
   // ==========================================
   if (btnOpenProjects && projectsModal) {
     btnOpenProjects.addEventListener('click', () => {
@@ -246,7 +268,7 @@ document.addEventListener('DOMContentLoaded', () => {
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       if (!cameraModal.classList.contains('hidden')) {
-        stopCameraStream();
+        CanvasEngine.stopCamera();
         cameraModal.classList.add('hidden');
       }
       if (!projectsModal.classList.contains('hidden')) {

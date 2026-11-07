@@ -30,9 +30,14 @@
   transform: scale(1.01);
 }
 
-/* Eyedropper canvas cursor */
-.cursor-eyedropper {
+/* Eyedropper canvas cursor & mobile touch prevention */
+.cursor-eyedropper,
+#main-canvas {
   cursor: crosshair;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 /* Loupe container overlay */
