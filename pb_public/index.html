@@ -239,12 +239,28 @@
 
     <!-- STEP 3: COLOR PALETTE & BATCH SELECTION -->
     <section id="section-palette" class="hidden space-y-4">
-      <div class="flex items-center justify-between">
+      <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-2">
           <span class="flex items-center justify-center w-7 h-7 rounded-full bg-slate-800 text-slate-200 border border-slate-700 font-bold text-xs">3</span>
-          <h2 class="text-lg font-bold text-white">Palet Warna Hasil Ekstraksi</h2>
+          <div>
+            <h2 class="text-lg font-bold text-white">Palet Warna Hasil Ekstraksi</h2>
+            <p class="text-xs text-slate-400">Algoritma K-Means mendeteksi warna paling dominan pada karya Anda</p>
+          </div>
         </div>
-        <span id="palette-count-label" class="text-xs text-slate-400">0 warna dalam palet</span>
+        
+        <div class="flex items-center gap-3">
+          <div class="flex items-center gap-1.5 text-xs text-slate-400">
+            <span>Jumlah:</span>
+            <select id="k-clusters-select" class="px-2.5 py-1 text-xs rounded-lg bg-slate-800 border border-slate-700 text-white focus:outline-none focus:border-blue-500">
+              <option value="5">5 Warna</option>
+              <option value="6" selected>6 Warna</option>
+              <option value="8">8 Warna</option>
+              <option value="10">10 Warna</option>
+            </select>
+          </div>
+
+          <span id="palette-count-label" class="px-2.5 py-1 text-xs rounded-lg bg-slate-800 border border-slate-700 text-slate-300 font-mono">0 warna</span>
+        </div>
       </div>
 
       <!-- Swatches Grid -->
@@ -263,46 +279,107 @@
         <span class="text-xs text-slate-400">Standar Daya Sebar: 10 m²/L</span>
       </div>
 
-      <div class="p-6 rounded-2xl bg-slate-900 border border-slate-800 grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div class="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-6">
         
-        <!-- Input Luas Dinding -->
-        <div class="space-y-2">
-          <label for="wall-area-input" class="block text-xs font-semibold text-slate-300">
-            Luas Area Dinding Fisik (m²) <span class="text-amber-400">*</span>
-          </label>
-          <div class="relative">
-            <input type="number" id="wall-area-input" value="15" min="0.1" max="1000" step="0.5" class="w-full pl-4 pr-12 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white font-bold text-lg focus:outline-none focus:border-blue-500">
-            <span class="absolute right-4 top-3 text-xs font-bold text-slate-400 font-mono">m²</span>
+        <!-- Input Parameters Row -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          
+          <!-- Input Luas Dinding -->
+          <div class="space-y-2">
+            <label for="wall-area-input" class="block text-xs font-semibold text-slate-300">
+              Luas Area Dinding Fisik (m²) <span class="text-amber-400">*</span>
+            </label>
+            <div class="relative">
+              <input type="number" id="wall-area-input" value="15" min="0.1" max="1000" step="0.5" class="w-full pl-4 pr-12 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white font-bold text-lg focus:outline-none focus:border-blue-500">
+              <span class="absolute right-4 top-3 text-xs font-bold text-slate-400 font-mono">m²</span>
+            </div>
+            <p class="text-[11px] text-slate-400">Contoh: Dinding 3m × 5m = 15 m²</p>
           </div>
-          <p class="text-[11px] text-slate-400">Contoh: Dinding 3m × 5m = 15 m²</p>
+
+          <!-- Selector Daya Sebar -->
+          <div class="space-y-2">
+            <label for="coverage-rate-select" class="block text-xs font-semibold text-slate-300">
+              Daya Sebar Cat (m² per Liter)
+            </label>
+            <select id="coverage-rate-select" class="w-full px-4 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm focus:outline-none focus:border-blue-500">
+              <option value="12">12 m²/Liter (Permukaan Dinding Sangat Halus)</option>
+              <option value="10" selected>10 m²/Liter (Standar Cat Tembok / Emulsi)</option>
+              <option value="8">8 m²/Liter (Permukaan Kasar / Berpori / Acian Baru)</option>
+            </select>
+            <p class="text-[11px] text-slate-400">Menentukan tingkat absorpsi cat pada dinding</p>
+          </div>
+
+          <!-- Estimasi Total Volume -->
+          <div class="flex flex-col justify-between space-y-2 p-4 rounded-xl bg-slate-800/60 border border-slate-700/60">
+            <div class="flex items-center justify-between">
+              <span class="text-xs text-slate-400">Estimasi Kebutuhan Total:</span>
+              <span id="estimated-liters-badge" class="text-xl font-black font-mono text-emerald-400">1.50 Liter</span>
+            </div>
+            <p id="estimated-ml-label" class="text-[11px] text-slate-400 font-mono">
+              ± 1.500 mL cat siap pakai untuk seluruh area dinding
+            </p>
+          </div>
+
         </div>
 
-        <!-- Selector Daya Sebar -->
-        <div class="space-y-2">
-          <label for="coverage-rate-select" class="block text-xs font-semibold text-slate-300">
-            Daya Sebar Cat (m² per Liter)
-          </label>
-          <select id="coverage-rate-select" class="w-full px-4 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm focus:outline-none focus:border-blue-500">
-            <option value="12">12 m²/Liter (Permukaan Dinding Sangat Halus)</option>
-            <option value="10" selected>10 m²/Liter (Standar Cat Tembok / Emulsi)</option>
-            <option value="8">8 m²/Liter (Permukaan Kasar / Berpori / Acian Baru)</option>
-          </select>
-          <p class="text-[11px] text-slate-400">Menentukan tingkat absorpsi cat pada dinding</p>
-        </div>
-
-        <!-- Estimasi Cepat & Tombol Racik AI -->
-        <div class="flex flex-col justify-between space-y-3 p-4 rounded-xl bg-slate-800/60 border border-slate-700/60">
+        <!-- Action Buttons: 2 Opsi Peracikan -->
+        <div class="pt-5 border-t border-slate-800 space-y-3">
           <div class="flex items-center justify-between">
-            <span class="text-xs text-slate-400">Kebutuhan Total Cat:</span>
-            <span id="estimated-liters-badge" class="text-lg font-black font-mono text-emerald-400">1.50 Liter</span>
+            <span class="text-xs font-bold text-slate-300 uppercase tracking-wider">Pilih Mode Peracikan Cat</span>
+            <span class="text-[11px] text-slate-400">Didukung Google Gemini 2.5 Flash</span>
           </div>
 
-          <button id="btn-mix-ai" type="button" class="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-semibold text-sm text-white bg-blue-600 hover:bg-blue-500 transition">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/>
-            </svg>
-            Racik Cat dengan Gemini AI
-          </button>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            
+            <!-- OPSI 1: RACIK 1 WARNA TERPILIH -->
+            <button id="btn-mix-single" type="button" class="group relative flex items-center justify-between p-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white transition text-left shadow-lg shadow-blue-900/20 cursor-pointer">
+              <div class="flex items-center gap-3.5">
+                <!-- Mini Swatch Preview -->
+                <span id="btn-single-swatch" class="w-10 h-10 rounded-xl border border-white/20 shadow-md flex-shrink-0 transition-colors" style="background-color: #6366F1;"></span>
+                <div>
+                  <div class="font-bold text-sm text-white flex items-center gap-2">
+                    <span>Racik Warna Terpilih</span>
+                    <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-blue-700/80 text-blue-100 uppercase tracking-wide">Single</span>
+                  </div>
+                  <p class="text-xs text-blue-100/90 mt-0.5">
+                    Warna <span id="btn-single-hex-label" class="font-mono font-bold">#6366F1</span> • Estimasi <span id="btn-single-volume-label" class="font-mono font-bold">1.50 L</span>
+                  </p>
+                </div>
+              </div>
+              <div class="hidden sm:flex items-center justify-center w-8 h-8 rounded-lg bg-blue-700/60 group-hover:bg-blue-700 transition flex-shrink-0 ml-2">
+                <svg class="w-4 h-4 text-white group-hover:translate-x-0.5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
+                </svg>
+              </div>
+            </button>
+
+            <!-- OPSI 2: RACIK SEMUA WARNA PALET (BATCH) -->
+            <button id="btn-mix-batch" type="button" class="group relative flex items-center justify-between p-4 rounded-xl bg-slate-800 hover:bg-slate-750 border border-slate-700 hover:border-slate-600 text-white transition text-left cursor-pointer">
+              <div class="flex items-center gap-3.5">
+                <!-- Batch Icon -->
+                <div class="w-10 h-10 rounded-xl bg-slate-700/80 border border-slate-600 flex items-center justify-center flex-shrink-0 text-emerald-400">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
+                  </svg>
+                </div>
+                <div>
+                  <div class="font-bold text-sm text-white flex items-center gap-2">
+                    <span>Racik Semua Warna Palet</span>
+                    <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-slate-700 text-slate-300 uppercase tracking-wide">Batch</span>
+                  </div>
+                  <p class="text-xs text-slate-400 mt-0.5">
+                    <span id="btn-batch-count-label" class="font-mono text-emerald-400 font-semibold">6 Warna Dominan</span> • Porsi total <span id="btn-batch-volume-label" class="font-mono text-slate-200 font-bold">1.50 L</span>
+                  </p>
+                </div>
+              </div>
+              <div class="hidden sm:flex items-center justify-center w-8 h-8 rounded-lg bg-slate-700/60 group-hover:bg-slate-700 transition flex-shrink-0 ml-2">
+                <svg class="w-4 h-4 text-slate-300 group-hover:text-white group-hover:translate-x-0.5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
+                </svg>
+              </div>
+            </button>
+
+          </div>
         </div>
 
       </div>
@@ -435,6 +512,7 @@
   <!-- 2. Application Logic Modules -->
   <script src="/js/ui-components.js"></script>
   <script src="/js/canvas-engine.js"></script>
+  <script src="/js/color-extractor.js"></script>
   <script src="/js/app.js"></script>
 </body>
 </html>

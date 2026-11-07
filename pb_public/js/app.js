@@ -20,6 +20,8 @@ document.addEventListener('DOMContentLoaded', () => {
   // Eyedropper Toolbar Elements
   const btnToggleEyedropper = document.getElementById('btn-toggle-eyedropper');
   const eyedropperBtnLabel = document.getElementById('eyedropper-btn-label');
+  const btnExtractPalette = document.getElementById('btn-extract-palette');
+  const kClustersSelect = document.getElementById('k-clusters-select');
 
   // Live Inspector Elements
   const liveColorSwatch = document.getElementById('live-color-swatch');
@@ -49,7 +51,14 @@ document.addEventListener('DOMContentLoaded', () => {
   const wallAreaInput = document.getElementById('wall-area-input');
   const coverageRateSelect = document.getElementById('coverage-rate-select');
   const estimatedLitersBadge = document.getElementById('estimated-liters-badge');
-  const btnMixAI = document.getElementById('btn-mix-ai');
+  const estimatedMlLabel = document.getElementById('estimated-ml-label');
+  const btnMixSingle = document.getElementById('btn-mix-single');
+  const btnSingleSwatch = document.getElementById('btn-single-swatch');
+  const btnSingleHexLabel = document.getElementById('btn-single-hex-label');
+  const btnSingleVolumeLabel = document.getElementById('btn-single-volume-label');
+  const btnMixBatch = document.getElementById('btn-mix-batch');
+  const btnBatchCountLabel = document.getElementById('btn-batch-count-label');
+  const btnBatchVolumeLabel = document.getElementById('btn-batch-volume-label');
 
   // ==========================================
   // 1. INITIALIZE CANVAS ENGINE (Fase 3)
@@ -70,7 +79,10 @@ document.addEventListener('DOMContentLoaded', () => {
       if (manualHexInput && document.activeElement !== manualHexInput) {
         manualHexInput.value = color.hex;
       }
-      UI.showToast(`Warna terkunci: ${color.hex}`, 'info');
+      ColorExtractor.highlightSelected(color.hex);
+      if (btnSingleSwatch) btnSingleSwatch.style.backgroundColor = color.hex;
+      if (btnSingleHexLabel) btnSingleHexLabel.textContent = color.hex;
+      UI.showToast(`Warna terpilih: ${color.hex}`, 'info');
     }
   });
 
@@ -99,6 +111,59 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       if (/^#[0-9A-Fa-f]{6}$/.test(val)) {
         CanvasEngine.setSelectedColor(val);
+        ColorExtractor.highlightSelected(val.toUpperCase());
+      }
+    });
+  }
+
+  // ==========================================
+  // PALETTE EXTRACTION (K-Means)
+  // ==========================================
+  function extractAndDisplayPalette(shouldScroll = false) {
+    const offCanvas = CanvasEngine.getOffscreenCanvas();
+    if (!offCanvas || !CanvasEngine.getCurrentImage()) {
+      UI.showToast('Harap unggah gambar terlebih dahulu.', 'error');
+      return;
+    }
+
+    const k = parseInt(kClustersSelect ? kClustersSelect.value : 6, 10) || 6;
+    const palette = ColorExtractor.extract(offCanvas, k);
+
+    ColorExtractor.renderPalette(palette, '#palette-swatches-grid', (selected) => {
+      CanvasEngine.setSelectedColor(selected.hex);
+      UI.showToast(`Warna palet dipilih: ${selected.hex} (${selected.percentage}%)`, 'info');
+    });
+
+    if (palette.length > 0) {
+      CanvasEngine.setSelectedColor(palette[0].hex);
+      ColorExtractor.highlightSelected(palette[0].hex);
+      if (btnSingleSwatch) btnSingleSwatch.style.backgroundColor = palette[0].hex;
+      if (btnSingleHexLabel) btnSingleHexLabel.textContent = palette[0].hex;
+    }
+
+    if (btnBatchCountLabel) {
+      btnBatchCountLabel.textContent = `${palette.length} Warna Dominan`;
+    }
+
+    sectionPalette.classList.remove('hidden');
+
+    if (shouldScroll) {
+      sectionPalette.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    UI.showToast(`${palette.length} warna dominan berhasil diekstrak!`, 'success');
+  }
+
+  if (btnExtractPalette) {
+    btnExtractPalette.addEventListener('click', () => {
+      extractAndDisplayPalette(true);
+    });
+  }
+
+  if (kClustersSelect) {
+    kClustersSelect.addEventListener('change', () => {
+      if (CanvasEngine.getCurrentImage()) {
+        extractAndDisplayPalette(false);
       }
     });
   }
@@ -151,6 +216,9 @@ document.addEventListener('DOMContentLoaded', () => {
         if (dimLabel && dims) {
           dimLabel.textContent = `${dims.width} × ${dims.height} px`;
         }
+
+        // Auto-extract dominant palette on load
+        extractAndDisplayPalette(false);
 
         sectionCanvasWorkspace.classList.remove('hidden');
         sectionPalette.classList.remove('hidden');
@@ -214,6 +282,9 @@ document.addEventListener('DOMContentLoaded', () => {
               dimLabel.textContent = `${dims.width} × ${dims.height} px`;
             }
 
+            // Auto-extract dominant palette on photo capture
+            extractAndDisplayPalette(false);
+
             CanvasEngine.stopCamera();
             cameraModal.classList.add('hidden');
 
@@ -232,16 +303,23 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // ==========================================
-  // 4. VOLUME CALCULATOR LIVE UPDATE
+  // 4. VOLUME CALCULATOR & MIX BUTTONS
   // ==========================================
   function updateEstimatedVolume() {
     const area = parseFloat(wallAreaInput.value) || 0;
     const rate = parseFloat(coverageRateSelect.value) || 10;
     if (area > 0 && rate > 0) {
       const liters = (area / rate).toFixed(2);
-      estimatedLitersBadge.textContent = `${liters} Liter`;
+      const ml = Math.round((area / rate) * 1000).toLocaleString('id-ID');
+      if (estimatedLitersBadge) estimatedLitersBadge.textContent = `${liters} Liter`;
+      if (estimatedMlLabel) estimatedMlLabel.textContent = `± ${ml} mL cat siap pakai untuk seluruh area dinding`;
+      if (btnSingleVolumeLabel) btnSingleVolumeLabel.textContent = `${liters} L`;
+      if (btnBatchVolumeLabel) btnBatchVolumeLabel.textContent = `${liters} L`;
     } else {
-      estimatedLitersBadge.textContent = '0.00 Liter';
+      if (estimatedLitersBadge) estimatedLitersBadge.textContent = '0.00 Liter';
+      if (estimatedMlLabel) estimatedMlLabel.textContent = '± 0 mL cat siap pakai';
+      if (btnSingleVolumeLabel) btnSingleVolumeLabel.textContent = '0.00 L';
+      if (btnBatchVolumeLabel) btnBatchVolumeLabel.textContent = '0.00 L';
     }
   }
 
@@ -249,6 +327,30 @@ document.addEventListener('DOMContentLoaded', () => {
     wallAreaInput.addEventListener('input', updateEstimatedVolume);
     coverageRateSelect.addEventListener('change', updateEstimatedVolume);
     updateEstimatedVolume(); // Inisialisasi awal
+  }
+
+  // Opsi 1: Tombol Racik 1 Warna Terpilih
+  if (btnMixSingle) {
+    btnMixSingle.addEventListener('click', () => {
+      const color = CanvasEngine.getSelectedColor();
+      const hex = color ? color.hex : (btnSingleHexLabel ? btnSingleHexLabel.textContent : '#6366F1');
+      const area = parseFloat(wallAreaInput.value) || 0;
+      const rate = parseFloat(coverageRateSelect.value) || 10;
+      const liters = (area / rate).toFixed(2);
+      UI.showToast(`Mode Tunggal Siap: Warna ${hex} untuk area ${area} m² (${liters} L). (Integrasi AI aktif di Fase 5)`, 'info');
+    });
+  }
+
+  // Opsi 2: Tombol Racik Semua Warna Palet (Batch)
+  if (btnMixBatch) {
+    btnMixBatch.addEventListener('click', () => {
+      const palette = ColorExtractor.getPalette();
+      const count = palette.length || (parseInt(kClustersSelect ? kClustersSelect.value : 6, 10) || 6);
+      const area = parseFloat(wallAreaInput.value) || 0;
+      const rate = parseFloat(coverageRateSelect.value) || 10;
+      const liters = (area / rate).toFixed(2);
+      UI.showToast(`Mode Batch Siap: ${count} warna palet sekaligus untuk area ${area} m² (${liters} L). (Integrasi AI aktif di Fase 5)`, 'info');
+    });
   }
 
   // ==========================================
