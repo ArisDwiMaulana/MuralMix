@@ -47,18 +47,16 @@ document.addEventListener('DOMContentLoaded', () => {
   const projectsModal = document.getElementById('projects-modal');
   const btnCloseProjects = document.getElementById('btn-close-projects');
 
-  // Calculator Elements
-  const wallAreaInput = document.getElementById('wall-area-input');
-  const coverageRateSelect = document.getElementById('coverage-rate-select');
+  // Target Volume Elements
+  const paintVolumeInput = document.getElementById('paint-volume-input');
+  const paintVolumeUnit = document.getElementById('paint-volume-unit');
+  const presetVolumeButtons = document.querySelectorAll('.btn-volume-preset');
   const estimatedLitersBadge = document.getElementById('estimated-liters-badge');
   const estimatedMlLabel = document.getElementById('estimated-ml-label');
   const btnMixSingle = document.getElementById('btn-mix-single');
   const btnSingleSwatch = document.getElementById('btn-single-swatch');
   const btnSingleHexLabel = document.getElementById('btn-single-hex-label');
   const btnSingleVolumeLabel = document.getElementById('btn-single-volume-label');
-  const btnMixBatch = document.getElementById('btn-mix-batch');
-  const btnBatchCountLabel = document.getElementById('btn-batch-count-label');
-  const btnBatchVolumeLabel = document.getElementById('btn-batch-volume-label');
 
   // ==========================================
   // 1. INITIALIZE CANVAS ENGINE (Fase 3)
@@ -139,10 +137,6 @@ document.addEventListener('DOMContentLoaded', () => {
       ColorExtractor.highlightSelected(palette[0].hex);
       if (btnSingleSwatch) btnSingleSwatch.style.backgroundColor = palette[0].hex;
       if (btnSingleHexLabel) btnSingleHexLabel.textContent = palette[0].hex;
-    }
-
-    if (btnBatchCountLabel) {
-      btnBatchCountLabel.textContent = `${palette.length} Warna Dominan`;
     }
 
     sectionPalette.classList.remove('hidden');
@@ -303,53 +297,125 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // ==========================================
-  // 4. VOLUME CALCULATOR & MIX BUTTONS
+  // 4. PAINT VOLUME SELECTION & MIX BUTTON
   // ==========================================
+  let previousUnit = (paintVolumeUnit ? paintVolumeUnit.value : 'L') || 'L';
+
   function updateEstimatedVolume() {
-    const area = parseFloat(wallAreaInput.value) || 0;
-    const rate = parseFloat(coverageRateSelect.value) || 10;
-    if (area > 0 && rate > 0) {
-      const liters = (area / rate).toFixed(2);
-      const ml = Math.round((area / rate) * 1000).toLocaleString('id-ID');
-      if (estimatedLitersBadge) estimatedLitersBadge.textContent = `${liters} Liter`;
-      if (estimatedMlLabel) estimatedMlLabel.textContent = `± ${ml} mL cat siap pakai untuk seluruh area dinding`;
-      if (btnSingleVolumeLabel) btnSingleVolumeLabel.textContent = `${liters} L`;
-      if (btnBatchVolumeLabel) btnBatchVolumeLabel.textContent = `${liters} L`;
+    const rawVal = parseFloat(paintVolumeInput ? paintVolumeInput.value : 1.0) || 0;
+    const unit = (paintVolumeUnit ? paintVolumeUnit.value : 'L') || 'L';
+    const vol = PaintCalculator.calculateVolume(rawVal, unit);
+
+    if (vol.liters > 0) {
+      if (estimatedLitersBadge) estimatedLitersBadge.textContent = `${vol.displayLiters} Liter`;
+      if (estimatedMlLabel) estimatedMlLabel.textContent = `± ${vol.displayMl} mL cat siap pakai`;
+      if (btnSingleVolumeLabel) btnSingleVolumeLabel.textContent = `${vol.displayLiters} L (${vol.displayMl} mL)`;
     } else {
       if (estimatedLitersBadge) estimatedLitersBadge.textContent = '0.00 Liter';
       if (estimatedMlLabel) estimatedMlLabel.textContent = '± 0 mL cat siap pakai';
-      if (btnSingleVolumeLabel) btnSingleVolumeLabel.textContent = '0.00 L';
-      if (btnBatchVolumeLabel) btnBatchVolumeLabel.textContent = '0.00 L';
+      if (btnSingleVolumeLabel) btnSingleVolumeLabel.textContent = '0.00 L (0 mL)';
     }
   }
 
-  if (wallAreaInput && coverageRateSelect) {
-    wallAreaInput.addEventListener('input', updateEstimatedVolume);
-    coverageRateSelect.addEventListener('change', updateEstimatedVolume);
-    updateEstimatedVolume(); // Inisialisasi awal
-  }
-
-  // Opsi 1: Tombol Racik 1 Warna Terpilih
-  if (btnMixSingle) {
-    btnMixSingle.addEventListener('click', () => {
-      const color = CanvasEngine.getSelectedColor();
-      const hex = color ? color.hex : (btnSingleHexLabel ? btnSingleHexLabel.textContent : '#6366F1');
-      const area = parseFloat(wallAreaInput.value) || 0;
-      const rate = parseFloat(coverageRateSelect.value) || 10;
-      const liters = (area / rate).toFixed(2);
-      UI.showToast(`Mode Tunggal Siap: Warna ${hex} untuk area ${area} m² (${liters} L). (Integrasi AI aktif di Fase 5)`, 'info');
+  if (paintVolumeUnit) {
+    paintVolumeUnit.addEventListener('change', () => {
+      const currentUnit = paintVolumeUnit.value;
+      const currentVal = parseFloat(paintVolumeInput ? paintVolumeInput.value : 0) || 0;
+      
+      if (previousUnit !== currentUnit && currentVal > 0) {
+        if (currentUnit === 'ml' && previousUnit === 'L') {
+          // Konversi Liter ke mL (misal 1 L -> 1000 mL, 0.25 L -> 250 mL)
+          paintVolumeInput.value = Math.round(currentVal * 1000);
+          paintVolumeInput.step = '50';
+          paintVolumeInput.min = '10';
+        } else if (currentUnit === 'L' && previousUnit === 'ml') {
+          // Konversi mL ke Liter (misal 250 mL -> 0.25 L, 1000 mL -> 1 L)
+          paintVolumeInput.value = Number((currentVal / 1000).toFixed(2));
+          paintVolumeInput.step = '0.1';
+          paintVolumeInput.min = '0.05';
+        }
+      }
+      previousUnit = currentUnit;
+      updateEstimatedVolume();
     });
   }
 
-  // Opsi 2: Tombol Racik Semua Warna Palet (Batch)
-  if (btnMixBatch) {
-    btnMixBatch.addEventListener('click', () => {
-      const palette = ColorExtractor.getPalette();
-      const count = palette.length || (parseInt(kClustersSelect ? kClustersSelect.value : 6, 10) || 6);
-      const area = parseFloat(wallAreaInput.value) || 0;
-      const rate = parseFloat(coverageRateSelect.value) || 10;
-      const liters = (area / rate).toFixed(2);
-      UI.showToast(`Mode Batch Siap: ${count} warna palet sekaligus untuk area ${area} m² (${liters} L). (Integrasi AI aktif di Fase 5)`, 'info');
+  if (paintVolumeInput) {
+    paintVolumeInput.addEventListener('input', updateEstimatedVolume);
+    paintVolumeInput.addEventListener('change', updateEstimatedVolume);
+    updateEstimatedVolume(); // Inisialisasi awal
+  }
+
+  // Quick Preset Volume Chips
+  if (presetVolumeButtons && presetVolumeButtons.length > 0) {
+    presetVolumeButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const targetVol = btn.dataset.volume;
+        const targetUnit = btn.dataset.unit;
+        if (targetVol && paintVolumeInput) paintVolumeInput.value = targetVol;
+        if (targetUnit && paintVolumeUnit) {
+          paintVolumeUnit.value = targetUnit;
+          previousUnit = targetUnit;
+          if (targetUnit === 'ml') {
+            paintVolumeInput.step = '50';
+            paintVolumeInput.min = '10';
+          } else {
+            paintVolumeInput.step = '0.1';
+            paintVolumeInput.min = '0.05';
+          }
+        }
+        updateEstimatedVolume();
+        UI.showToast(`Volume cat diset ke ${targetVol} ${targetUnit === 'ml' ? 'mL' : 'Liter'}`, 'info');
+      });
+    });
+  }
+
+  // Tombol Racik Cat Tunggal Utama (Gemini 3.5 Flash)
+  if (btnMixSingle) {
+    btnMixSingle.addEventListener('click', async () => {
+      const color = CanvasEngine.getSelectedColor();
+      const hex = color ? color.hex : (btnSingleHexLabel ? btnSingleHexLabel.textContent : '#6366F1');
+      const rawVal = parseFloat(paintVolumeInput ? paintVolumeInput.value : 1.0) || 0;
+      const unit = (paintVolumeUnit ? paintVolumeUnit.value : 'L') || 'L';
+      const vol = PaintCalculator.calculateVolume(rawVal, unit);
+
+      if (vol.liters <= 0) {
+        UI.showToast('Harap masukkan volume cat yang valid (minimal 0.01 Liter atau 10 mL).', 'error');
+        return;
+      }
+
+      UI.setAILoading(
+        true,
+        'Google Gemini 3.5 Flash Sedang Meracik Pigmen...',
+        `Menganalisis warna ${hex} dan menghitung formula pigmen fisik untuk total ${vol.displayLiters} Liter (${vol.displayMl} mL).`
+      );
+
+      try {
+        const result = await ApiClient.mixPaint({
+          hex,
+          volumeLiters: vol.liters,
+          volumeMl: vol.ml
+        });
+
+        UI.setAILoading(false);
+
+        if (result.success && result.data) {
+          UI.renderRecipeCard(result.data);
+          sectionResults.classList.remove('hidden');
+          sectionResults.scrollIntoView({ behavior: 'smooth' });
+
+          if (result.source === 'ai') {
+            UI.showToast(`Resep cat ${result.data.color_name_id || hex} berhasil diracik oleh Gemini 3.5 Flash!`, 'success');
+          } else {
+            UI.showToast(`Resep cat ${result.data.color_name_id || hex} dihasilkan oleh mesin formulasi lokal. ${result.fallbackReason || ''}`, 'info');
+          }
+        } else {
+          UI.showToast('Gagal meracik cat. Silakan coba lagi.', 'error');
+        }
+      } catch (err) {
+        UI.setAILoading(false);
+        UI.showToast('Terjadi kesalahan: ' + (err.message || 'Unknown error'), 'error');
+      }
     });
   }
 

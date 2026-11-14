@@ -58,8 +58,6 @@ routerAdd("POST", "/api/mix-paint", (e) => {
 
         const body = e.requestInfo().body || {};
         const hex = (body.hex || "").trim();
-        const wallArea = Number(body.wall_area_m2);
-        const coverageRate = Number(body.coverage_rate) || 10;
 
         if (!isValidHex(hex)) {
             return e.json(400, {
@@ -68,10 +66,21 @@ routerAdd("POST", "/api/mix-paint", (e) => {
             });
         }
 
-        if (!wallArea || isNaN(wallArea) || wallArea <= 0 || wallArea > 1000) {
+        // Tentukan volume cat: prioritas volume_liters -> volume_ml -> wall_area_m2 / coverage_rate
+        let calculatedLiters = 1.0;
+        if (body.volume_liters && !isNaN(Number(body.volume_liters)) && Number(body.volume_liters) > 0) {
+            calculatedLiters = Number(Number(body.volume_liters).toFixed(3));
+        } else if (body.volume_ml && !isNaN(Number(body.volume_ml)) && Number(body.volume_ml) > 0) {
+            calculatedLiters = Number((Number(body.volume_ml) / 1000).toFixed(3));
+        } else if (body.wall_area_m2 && !isNaN(Number(body.wall_area_m2)) && Number(body.wall_area_m2) > 0) {
+            const coverage = Number(body.coverage_rate) || 10;
+            calculatedLiters = Number((Number(body.wall_area_m2) / coverage).toFixed(2));
+        }
+
+        if (!calculatedLiters || calculatedLiters <= 0 || calculatedLiters > 1000) {
             return e.json(400, {
                 status: "error",
-                message: "Parameter wall_area_m2 harus berupa angka antara 0.1 sampai 1000."
+                message: "Volume cat harus berupa angka positif antara 0.01 sampai 1000 Liter (atau 10 sampai 1.000.000 mL)."
             });
         }
 
@@ -83,13 +92,11 @@ routerAdd("POST", "/api/mix-paint", (e) => {
             });
         }
 
-        const calculatedLiters = Math.round((wallArea / coverageRate) * 100) / 100;
+        const calculatedMl = Math.round(calculatedLiters * 1000);
 
         const prompt = `Anda adalah ahli formulasi cat fisik profesional untuk seniman mural dinding.
 Target warna digital: ${hex}
-Luas bidang mural: ${wallArea} m²
-Daya sebar cat standar: ${coverageRate} m² per liter
-Total volume cat yang dibutuhkan: ${calculatedLiters} Liter (${calculatedLiters * 1000} mL)
+Total volume cat fisik yang ingin dibuat: ${calculatedLiters} Liter (${calculatedMl} mL)
 
 Tugas Anda:
 1. Identifikasi nama warna terdekat dalam Bahasa Indonesia (color_name_id) dan Bahasa Inggris (color_name_en).
@@ -101,15 +108,15 @@ Tugas Anda:
    - Kuning (Yellow)
    - Biru (Blue)
 4. Pastikan jumlah persentase seluruh pigmen tepat 100%.
-5. Hitung volume_ml setiap pigmen = total_volume_liters * 1000 * (percentage / 100).
-6. Tentukan simulated_physical_hex (perkiraan kode HEX hasil campuran fisik nyata setelah mengering).
-7. Berikan petunjuk pencampuran bertahap (step-by-step) dalam Bahasa Indonesia.
+5. Hitung volume_ml setiap pigmen = ${calculatedLiters} * 1000 * (percentage / 100). Total volume_ml seluruh pigmen HARUS tepat sama dengan ${calculatedMl} mL.
+6. Tentukan simulated_physical_hex dalam format #RRGGBB (perkiraan kode HEX hasil campuran fisik nyata setelah mengering pada dinding).
+7. Berikan petunjuk pencampuran bertahap (step-by-step) dalam Bahasa Indonesia yang menyebutkan takaran mL tiap pigmen.
 8. Berikan padanan terdekat dari katalog brand cat dinding komersial populer di Indonesia (seperti Nippon Paint, Dulux, Avian Brands, atau Jotun).
 9. Berikan tips teknis khusus untuk seniman mural (artist_tips) terkait opasitas pigmen, pengeringan, atau teknik aplikasi.
 
 Format output HARUS selalu berupa JSON yang mematuhi skema yang ditentukan.`;
 
-        const model = "gemini-2.5-flash";
+        const model = "gemini-3.5-flash";
         const apiUrl = "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent?key=" + apiKey;
 
         const res = $http.send({
@@ -123,6 +130,7 @@ Format output HARUS selalu berupa JSON yang mematuhi skema yang ditentukan.`;
                 generationConfig: {
                     responseMimeType: "application/json",
                     responseSchema: paintRecipeSchema,
+                    thinkingConfig: { thinkingBudget: 0 },
                     temperature: 0.2,
                     maxOutputTokens: 2048
                 }
@@ -148,6 +156,12 @@ Format output HARUS selalu berupa JSON yang mematuhi skema yang ditentukan.`;
         }
 
         const recipeData = JSON.parse(candidate.content.parts[0].text);
+        if (recipeData.simulated_physical_hex && !recipeData.simulated_physical_hex.startsWith("#")) {
+            recipeData.simulated_physical_hex = "#" + recipeData.simulated_physical_hex;
+        }
+        if (recipeData.hex && !recipeData.hex.startsWith("#")) {
+            recipeData.hex = "#" + recipeData.hex;
+        }
 
         return e.json(200, {
             status: "success",
@@ -276,7 +290,7 @@ Format output HARUS berupa JSON ARRAY yang berisi objek resep sesuai skema untuk
             items: paintRecipeSchema
         };
 
-        const model = "gemini-2.5-flash";
+        const model = "gemini-3.5-flash";
         const apiUrl = "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent?key=" + apiKey;
 
         const res = $http.send({
@@ -290,6 +304,7 @@ Format output HARUS berupa JSON ARRAY yang berisi objek resep sesuai skema untuk
                 generationConfig: {
                     responseMimeType: "application/json",
                     responseSchema: batchSchema,
+                    thinkingConfig: { thinkingBudget: 0 },
                     temperature: 0.2,
                     maxOutputTokens: 4096
                 }
@@ -315,6 +330,16 @@ Format output HARUS berupa JSON ARRAY yang berisi objek resep sesuai skema untuk
         }
 
         const recipes = JSON.parse(candidate.content.parts[0].text);
+        if (Array.isArray(recipes)) {
+            for (let i = 0; i < recipes.length; i++) {
+                if (recipes[i].simulated_physical_hex && !recipes[i].simulated_physical_hex.startsWith("#")) {
+                    recipes[i].simulated_physical_hex = "#" + recipes[i].simulated_physical_hex;
+                }
+                if (recipes[i].hex && !recipes[i].hex.startsWith("#")) {
+                    recipes[i].hex = "#" + recipes[i].hex;
+                }
+            }
+        }
 
         return e.json(200, {
             status: "success",
