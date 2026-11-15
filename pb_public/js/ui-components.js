@@ -270,6 +270,13 @@ ${recipe.artist_tips || '-'}
               </svg>
               <span>Salin Resep</span>
             </button>
+
+            <button type="button" id="btn-save-recipe-trigger" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white shadow-md shadow-blue-900/30 transition cursor-pointer">
+              <svg class="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/>
+              </svg>
+              <span>Simpan ke Proyek</span>
+            </button>
           </div>
         </div>
 
@@ -285,6 +292,227 @@ ${recipe.artist_tips || '-'}
     if (!container || !recipe) return;
 
     container.innerHTML = this.createRecipeCardHtml(recipe, 0, false);
+  },
+
+  /**
+   * Render daftar proyek tersimpan dalam modal koleksi
+   */
+  renderProjectsList(projectsWithRecipes = []) {
+    const container = document.getElementById('projects-list-container');
+    if (!container) return;
+
+    if (!Array.isArray(projectsWithRecipes) || projectsWithRecipes.length === 0) {
+      container.innerHTML = `
+        <div class="py-12 text-center space-y-3">
+          <div class="w-12 h-12 mx-auto rounded-full bg-slate-800 flex items-center justify-center text-slate-500">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
+            </svg>
+          </div>
+          <p class="text-sm font-semibold text-slate-300">Belum Ada Proyek Tersimpan</p>
+          <p class="text-xs text-slate-500 max-w-sm mx-auto">
+            Racik warna cat mural dengan AI lalu klik tombol "Simpan ke Proyek" untuk menyimpan formula pigmen ke database lokal.
+          </p>
+        </div>
+      `;
+      return;
+    }
+
+    container.innerHTML = projectsWithRecipes.map((item) => {
+      const p = item.project;
+      const recipes = item.recipes || [];
+      const createdDate = p.created ? new Date(p.created).toLocaleDateString('id-ID', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric'
+      }) : 'Baru';
+
+      const thumbUrl = p.image ? ApiClient.getFileUrl(p, p.image) : null;
+      const thumbHtml = thumbUrl
+        ? `<img src="${thumbUrl}" alt="${p.title}" class="w-12 h-12 rounded-xl object-cover border border-slate-700/80 shrink-0">`
+        : `<div class="w-12 h-12 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-500 font-bold text-xs shrink-0">
+             <svg class="w-5 h-5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+             </svg>
+           </div>`;
+
+      // Swatch dots for preview of saved colors
+      const colorDotsHtml = recipes.slice(0, 5).map(r => `
+        <span class="w-3.5 h-3.5 rounded-full border border-white/20 shadow-sm" style="background-color: ${r.hex_code};" title="${r.color_name} (${r.hex_code})"></span>
+      `).join('');
+
+      // Recipes list inside project accordion
+      const recipesRowsHtml = recipes.length > 0 ? recipes.map((r) => {
+        const physicalHex = r.simulated_physical_hex || r.hex_code;
+        const pigments = Array.isArray(r.pigment_ratios) ? r.pigment_ratios : [];
+        const pigmentPills = pigments.map(pig => `
+          <span class="px-2 py-0.5 rounded-md bg-slate-900 border border-slate-700/60 text-[10px] font-mono text-slate-300">
+            ${pig.name}: <strong>${pig.percentage}%</strong> (${pig.volume_ml || 0} mL)
+          </span>
+        `).join('');
+
+        return `
+          <div class="p-3 rounded-xl bg-slate-900 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <!-- Digital vs Physical swatches -->
+              <div class="flex items-center -space-x-2 shrink-0">
+                <span class="w-8 h-8 rounded-lg border border-white/20 shadow-sm" style="background-color: ${r.hex_code};" title="Digital: ${r.hex_code}"></span>
+                <span class="w-8 h-8 rounded-lg border border-white/30 shadow-sm" style="background-color: ${physicalHex};" title="Fisik: ${physicalHex}"></span>
+              </div>
+              <div>
+                <h5 class="text-xs font-bold text-white">${r.color_name}</h5>
+                <p class="text-[11px] font-mono text-slate-400">
+                  <span class="text-slate-300">${r.hex_code}</span> • <span>${r.total_volume_liters} L (${Math.round(r.total_volume_liters * 1000)} mL)</span>
+                </p>
+                <div class="flex flex-wrap gap-1.5 mt-1">
+                  ${pigmentPills}
+                </div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
+              <button type="button" data-action="load-recipe" data-project-id="${p.id}" data-recipe-id="${r.id}" class="btn-load-recipe px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
+                Buka Resep
+              </button>
+              <button type="button" data-action="delete-recipe" data-project-id="${p.id}" data-recipe-id="${r.id}" class="btn-delete-recipe p-1.5 rounded-lg text-slate-500 hover:text-red-400 hover:bg-slate-800 transition cursor-pointer" title="Hapus Resep Ini">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('') : `
+        <p class="text-xs text-slate-500 text-center py-4 bg-slate-900/60 rounded-xl border border-slate-800">
+          Belum ada resep warna di dalam proyek ini.
+        </p>
+      `;
+
+      return `
+        <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 space-y-3 transition shadow-sm hover:border-slate-700">
+          
+          <!-- Project Header Row -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              ${thumbHtml}
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h4 class="text-sm font-bold text-white">${p.title}</h4>
+                  <span class="px-2 py-0.5 rounded-full bg-slate-800 text-[10px] font-mono text-slate-400 border border-slate-700">
+                    ${recipes.length} Warna Resep
+                  </span>
+                  ${p.target_volume_liters > 0 ? `
+                    <span class="px-2 py-0.5 rounded-full bg-slate-800 text-[10px] font-mono text-emerald-400 border border-slate-700">
+                      Target: ${p.target_volume_liters} L
+                    </span>
+                  ` : ''}
+                </div>
+                <p class="text-[11px] text-slate-400 mt-0.5">
+                  Dibuat pada ${createdDate} ${p.notes ? `• <span class="text-slate-300 italic">${p.notes}</span>` : ''}
+                </p>
+                <div class="flex items-center gap-1.5 mt-1.5">
+                  ${colorDotsHtml}
+                  ${recipes.length > 5 ? `<span class="text-[10px] text-slate-500 font-mono">+${recipes.length - 5}</span>` : ''}
+                </div>
+              </div>
+            </div>
+
+            <!-- Project Actions -->
+            <div class="flex items-center gap-2 shrink-0 self-end sm:self-center">
+              <button type="button" data-action="toggle-project" data-project-id="${p.id}" class="btn-toggle-project inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
+                <span>Lihat Resep (${recipes.length})</span>
+                <svg class="w-3.5 h-3.5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                </svg>
+              </button>
+
+              <button type="button" data-action="export-project" data-project-id="${p.id}" class="btn-export-project p-1.5 rounded-lg text-slate-400 hover:text-white bg-slate-800 hover:bg-slate-700 border border-slate-700 transition cursor-pointer" title="Ekspor Lembar Resep Proyek (.txt)">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                </svg>
+              </button>
+
+              <button type="button" data-action="delete-project" data-project-id="${p.id}" data-project-title="${p.title}" class="btn-delete-project p-1.5 rounded-lg text-slate-500 hover:text-red-400 bg-slate-800 hover:bg-slate-700 border border-slate-700 transition cursor-pointer" title="Hapus Proyek Ini">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Collapsible Recipes Container -->
+          <div id="project-recipes-accordion-${p.id}" class="space-y-2 pt-2 border-t border-slate-800 hidden">
+            ${recipesRowsHtml}
+          </div>
+
+        </div>
+      `;
+    }).join('');
+  },
+
+  /**
+   * Unduh Lembar Resep Cat Proyek sebagai berkas teks (.txt)
+   */
+  exportProjectAsText(project, recipes = []) {
+    if (!project) return;
+
+    const createdDate = project.created ? new Date(project.created).toLocaleDateString('id-ID', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric'
+    }) : new Date().toLocaleDateString('id-ID');
+
+    let content = `========================================================================
+MURALMIX AI — LEMBAR FORMULA PERACIKAN CAT MURAL
+========================================================================
+Nama Proyek : ${project.title}
+Tanggal Buat: ${createdDate}
+Target Cat  : ${project.target_volume_liters > 0 ? project.target_volume_liters + ' Liter' : 'Sesuai Resep'}
+Catatan     : ${project.notes || '-'}
+Total Resep : ${recipes.length} Warna Cat
+========================================================================
+
+`;
+
+    recipes.forEach((r, idx) => {
+      const pigments = Array.isArray(r.pigment_ratios) ? r.pigment_ratios : [];
+      const instructions = Array.isArray(r.mixing_instructions) ? r.mixing_instructions : [];
+      const brands = Array.isArray(r.local_brand_matches) ? r.local_brand_matches : [];
+
+      content += `[${idx + 1}] RESEP: ${r.color_name}
+------------------------------------------------------------------------
+Target HEX Digital : ${r.hex_code}
+Simulasi Fisik     : ${r.simulated_physical_hex || r.hex_code}
+Total Cat Dibuat   : ${r.total_volume_liters} Liter (± ${Math.round(r.total_volume_liters * 1000)} mL)
+
+KOMPOSISI PIGMEN FISIK (100%):
+${pigments.map(p => `  • ${p.name.padEnd(14, ' ')} : ${p.percentage}%  (${p.volume_ml || 0} mL)`).join('\n')}
+
+PETUNJUK PERACIKAN:
+${instructions.map((step, sIdx) => `  ${sIdx + 1}. ${step}`).join('\n')}
+
+REKOMENDASI MEREK LOKAL:
+${brands.map(b => `  • ${b.brand}: ${b.code_or_series}`).join('\n')}
+
+TIPS SENIMAN:
+  ${r.artist_tips || '-'}
+
+========================================================================
+`;
+    });
+
+    content += `\nDicetak melalui MuralMix AI — Subtractive Paint Mixing Engine\n`;
+
+    const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    const safeTitle = project.title.toLowerCase().replace(/[^a-z0-9]/g, '_');
+    link.href = url;
+    link.download = `MuralMix_${safeTitle}_resep.txt`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   }
 };
 

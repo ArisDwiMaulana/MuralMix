@@ -113,6 +113,134 @@ const ApiClient = (() => {
           data: fallbackRecipe
         };
       }
+    },
+
+    // ==========================================
+    // CRUD Proyek Mural (Projects Collection)
+    // ==========================================
+    async listProjects() {
+      try {
+        const records = await pb.collection('projects').getFullList({
+          sort: '-created'
+        });
+        return { success: true, data: records };
+      } catch (err) {
+        console.error('[ApiClient] Gagal memuat daftar proyek:', err);
+        return { success: false, error: err.message, data: [] };
+      }
+    },
+
+    async getProjectWithRecipes(projectId) {
+      try {
+        const project = await pb.collection('projects').getOne(projectId);
+        const recipes = await pb.collection('color_recipes').getFullList({
+          filter: `project = "${projectId}"`,
+          sort: '-created'
+        });
+        return { success: true, project, recipes };
+      } catch (err) {
+        console.error('[ApiClient] Gagal memuat detail proyek:', err);
+        return { success: false, error: err.message, project: null, recipes: [] };
+      }
+    },
+
+    async createProject({ title, targetVolumeLiters = 0, notes = '', imageBlob = null }) {
+      try {
+        let body;
+        if (imageBlob) {
+          const formData = new FormData();
+          formData.append('title', title.trim());
+          if (targetVolumeLiters > 0) {
+            formData.append('target_volume_liters', targetVolumeLiters);
+          }
+          if (notes) {
+            formData.append('notes', notes.trim());
+          }
+          formData.append('image', imageBlob, 'mural-design.jpg');
+          body = formData;
+        } else {
+          body = {
+            title: title.trim(),
+            target_volume_liters: targetVolumeLiters > 0 ? targetVolumeLiters : 0,
+            notes: notes ? notes.trim() : ''
+          };
+        }
+
+        const record = await pb.collection('projects').create(body);
+        return { success: true, data: record };
+      } catch (err) {
+        console.error('[ApiClient] Gagal membuat proyek:', err);
+        return { success: false, error: err.message };
+      }
+    },
+
+    async deleteProject(projectId) {
+      try {
+        await pb.collection('projects').delete(projectId);
+        return { success: true };
+      } catch (err) {
+        console.error('[ApiClient] Gagal menghapus proyek:', err);
+        return { success: false, error: err.message };
+      }
+    },
+
+    // ==========================================
+    // CRUD Resep Cat (Color Recipes Collection)
+    // ==========================================
+    async saveRecipeToProject(projectId, recipeData) {
+      try {
+        const payload = {
+          project: projectId,
+          hex_code: (recipeData.hex || '#FFFFFF').toUpperCase(),
+          color_name: recipeData.color_name_id || recipeData.color_name || 'Warna Mural',
+          simulated_physical_hex: (recipeData.simulated_physical_hex || recipeData.hex || '#FFFFFF').toUpperCase(),
+          total_volume_liters: parseFloat(recipeData.total_volume_liters) || 1.0,
+          pigment_ratios: recipeData.pigments || [],
+          mixing_instructions: recipeData.instructions || [],
+          local_brand_matches: recipeData.local_brand_matches || [],
+          artist_tips: recipeData.artist_tips || ''
+        };
+
+        const record = await pb.collection('color_recipes').create(payload);
+        return { success: true, data: record };
+      } catch (err) {
+        console.error('[ApiClient] Gagal menyimpan resep ke proyek:', err);
+        return { success: false, error: err.message };
+      }
+    },
+
+    async deleteRecipe(recipeId) {
+      try {
+        await pb.collection('color_recipes').delete(recipeId);
+        return { success: true };
+      } catch (err) {
+        console.error('[ApiClient] Gagal menghapus resep:', err);
+        return { success: false, error: err.message };
+      }
+    },
+
+    async getProjectRecipes(projectId) {
+      try {
+        const records = await pb.collection('color_recipes').getFullList({
+          filter: `project = "${projectId}"`,
+          sort: '-created'
+        });
+        return { success: true, data: records };
+      } catch (err) {
+        console.error('[ApiClient] Gagal memuat resep proyek:', err);
+        return { success: false, error: err.message, data: [] };
+      }
+    },
+
+    /**
+     * Helper: URL Gambar File PocketBase
+     */
+    getFileUrl(record, filename) {
+      if (!record || !filename) return '';
+      if (pb && pb.files && typeof pb.files.getURL === 'function') {
+        return pb.files.getURL(record, filename);
+      }
+      return `/api/files/${record.collectionId || record.collectionName}/${record.id}/${filename}`;
     }
   };
 })();

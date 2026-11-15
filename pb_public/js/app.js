@@ -46,6 +46,40 @@ document.addEventListener('DOMContentLoaded', () => {
   const btnOpenProjects = document.getElementById('btn-open-projects');
   const projectsModal = document.getElementById('projects-modal');
   const btnCloseProjects = document.getElementById('btn-close-projects');
+  const savedProjectsBadge = document.getElementById('saved-projects-badge');
+  const modalProjectsCountBadge = document.getElementById('modal-projects-count-badge');
+  const projectsSearchInput = document.getElementById('projects-search-input');
+  const projectsListContainer = document.getElementById('projects-list-container');
+  const btnCreateProjectModalTrigger = document.getElementById('btn-create-project-modal-trigger');
+
+  // Save Recipe Modal Elements
+  const saveRecipeModal = document.getElementById('save-recipe-modal');
+  const btnCloseSaveRecipeModal = document.getElementById('btn-close-save-recipe-modal');
+  const btnCancelSaveRecipe = document.getElementById('btn-cancel-save-recipe');
+  const btnSubmitSaveRecipe = document.getElementById('btn-submit-save-recipe');
+  const savePreviewSwatch = document.getElementById('save-preview-swatch');
+  const savePreviewTitle = document.getElementById('save-preview-title');
+  const savePreviewMeta = document.getElementById('save-preview-meta');
+  const tabChooseExistingProject = document.getElementById('tab-choose-existing-project');
+  const tabCreateNewProjectFirst = document.getElementById('tab-create-new-project-first');
+  const panelExistingProject = document.getElementById('panel-existing-project');
+  const panelNewProject = document.getElementById('panel-new-project');
+  const selectTargetProject = document.getElementById('select-target-project');
+  const inputNewProjectTitle = document.getElementById('input-new-project-title');
+  const inputNewProjectNotes = document.getElementById('input-new-project-notes');
+  const checkAttachCurrentImage = document.getElementById('check-attach-current-image');
+
+  // Standalone New Project Modal Elements
+  const newProjectModal = document.getElementById('new-project-modal');
+  const btnCloseNewProjectModal = document.getElementById('btn-close-new-project-modal');
+  const btnCancelCreateProject = document.getElementById('btn-cancel-create-project');
+  const btnSubmitCreateProject = document.getElementById('btn-submit-create-project');
+  const modalInputProjectTitle = document.getElementById('modal-input-project-title');
+  const modalInputProjectVolume = document.getElementById('modal-input-project-volume');
+  const modalInputProjectNotes = document.getElementById('modal-input-project-notes');
+
+  let currentActiveRecipe = null;
+  let cachedProjectsWithRecipes = [];
 
   // Target Volume Elements
   const paintVolumeInput = document.getElementById('paint-volume-input');
@@ -400,6 +434,7 @@ document.addEventListener('DOMContentLoaded', () => {
         UI.setAILoading(false);
 
         if (result.success && result.data) {
+          currentActiveRecipe = result.data;
           UI.renderRecipeCard(result.data);
           sectionResults.classList.remove('hidden');
           sectionResults.scrollIntoView({ behavior: 'smooth' });
@@ -420,16 +455,429 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // ==========================================
-  // 5. PROJECTS MODAL
+  // 5. PROJECTS & RECIPES STORAGE CONTROLLER (FASE 6)
   // ==========================================
+
+  /**
+   * Helper: Dapatkan blob gambar desain dari canvas
+   */
+  async function getCurrentCanvasBlob() {
+    const offCanvas = CanvasEngine.getOffscreenCanvas();
+    if (!offCanvas || offCanvas.width <= 0) return null;
+
+    return new Promise((resolve) => {
+      offCanvas.toBlob((blob) => {
+        resolve(blob);
+      }, 'image/jpeg', 0.85);
+    });
+  }
+
+  /**
+   * Perbarui badge jumlah proyek tersimpan di navbar dan modal
+   */
+  async function updateSavedProjectsBadge() {
+    try {
+      const res = await ApiClient.listProjects();
+      const count = res.success && Array.isArray(res.data) ? res.data.length : 0;
+      if (savedProjectsBadge) savedProjectsBadge.textContent = count;
+      if (modalProjectsCountBadge) modalProjectsCountBadge.textContent = `${count} Proyek`;
+    } catch (_) {}
+  }
+
+  /**
+   * Muat daftar proyek beserta resep-resepnya ke dalam modal
+   */
+  async function fetchAndRenderProjectsModal(filterQuery = '') {
+    if (!projectsListContainer) return;
+    projectsListContainer.innerHTML = '<p class="text-xs text-slate-500 text-center py-8">Memuat proyek dari database PocketBase...</p>';
+
+    const res = await ApiClient.listProjects();
+    if (!res.success) {
+      projectsListContainer.innerHTML = `<p class="text-xs text-amber-400 text-center py-8">Gagal memuat proyek: ${res.error || 'Koneksi error'}</p>`;
+      return;
+    }
+
+    const projects = res.data || [];
+    if (savedProjectsBadge) savedProjectsBadge.textContent = projects.length;
+    if (modalProjectsCountBadge) modalProjectsCountBadge.textContent = `${projects.length} Proyek`;
+
+    // Fetch recipes for each project in parallel
+    const projectsWithRecipes = await Promise.all(
+      projects.map(async (project) => {
+        const recipeRes = await ApiClient.getProjectRecipes(project.id);
+        return {
+          project,
+          recipes: recipeRes.success ? recipeRes.data : []
+        };
+      })
+    );
+
+    cachedProjectsWithRecipes = projectsWithRecipes;
+
+    // Filter by query if user is searching
+    applyProjectsFilter(filterQuery);
+  }
+
+  function applyProjectsFilter(query = '') {
+    const q = query.trim().toLowerCase();
+    let filtered = cachedProjectsWithRecipes;
+
+    if (q) {
+      filtered = cachedProjectsWithRecipes.filter(item => {
+        const p = item.project;
+        const titleMatch = (p.title || '').toLowerCase().includes(q);
+        const notesMatch = (p.notes || '').toLowerCase().includes(q);
+        const recipeMatch = (item.recipes || []).some(r =>
+          (r.color_name || '').toLowerCase().includes(q) ||
+          (r.hex_code || '').toLowerCase().includes(q)
+        );
+        return titleMatch || notesMatch || recipeMatch;
+      });
+    }
+
+    UI.renderProjectsList(filtered);
+  }
+
+  // Live filter search
+  if (projectsSearchInput) {
+    projectsSearchInput.addEventListener('input', (e) => {
+      applyProjectsFilter(e.target.value);
+    });
+  }
+
+  // Buka Modal Proyek
   if (btnOpenProjects && projectsModal) {
     btnOpenProjects.addEventListener('click', () => {
       projectsModal.classList.remove('hidden');
+      if (projectsSearchInput) projectsSearchInput.value = '';
+      fetchAndRenderProjectsModal();
     });
 
     btnCloseProjects.addEventListener('click', () => {
       projectsModal.classList.add('hidden');
     });
+  }
+
+  // Delegasi Event di dalam Container List Proyek
+  if (projectsListContainer) {
+    projectsListContainer.addEventListener('click', async (e) => {
+      const target = e.target.closest('button');
+      if (!target) return;
+
+      const action = target.dataset.action;
+      const projectId = target.dataset.projectId;
+      const recipeId = target.dataset.recipeId;
+
+      // 1. Toggle Accordion Resep Proyek
+      if (action === 'toggle-project') {
+        const accordion = document.getElementById(`project-recipes-accordion-${projectId}`);
+        const icon = target.querySelector('svg');
+        if (accordion) {
+          accordion.classList.toggle('hidden');
+          if (icon) {
+            icon.classList.toggle('rotate-180');
+          }
+        }
+      }
+
+      // 2. Ekspor Lembar Resep Proyek (.txt)
+      else if (action === 'export-project') {
+        const projectItem = cachedProjectsWithRecipes.find(item => item.project.id === projectId);
+        if (projectItem) {
+          UI.exportProjectAsText(projectItem.project, projectItem.recipes);
+          UI.showToast(`Lembar resep "${projectItem.project.title}" berhasil diunduh!`, 'success');
+        }
+      }
+
+      // 3. Hapus Proyek
+      else if (action === 'delete-project') {
+        const projectTitle = target.dataset.projectTitle || 'proyek ini';
+        const confirmed = window.confirm(`Apakah Anda yakin ingin menghapus proyek "${projectTitle}" beserta seluruh resep di dalamnya?`);
+        if (!confirmed) return;
+
+        const res = await ApiClient.deleteProject(projectId);
+        if (res.success) {
+          UI.showToast(`Proyek "${projectTitle}" berhasil dihapus.`, 'info');
+          fetchAndRenderProjectsModal(projectsSearchInput ? projectsSearchInput.value : '');
+          updateSavedProjectsBadge();
+        } else {
+          UI.showToast(`Gagal menghapus proyek: ${res.error || ''}`, 'error');
+        }
+      }
+
+      // 4. Buka Resep ke Workspace Aktif
+      else if (action === 'load-recipe') {
+        const projectItem = cachedProjectsWithRecipes.find(item => item.project.id === projectId);
+        if (!projectItem) return;
+        const recipeRecord = (projectItem.recipes || []).find(r => r.id === recipeId);
+        if (!recipeRecord) return;
+
+        loadRecipeToWorkspace(recipeRecord);
+      }
+
+      // 5. Hapus Resep dari Proyek
+      else if (action === 'delete-recipe') {
+        const confirmed = window.confirm('Hapus resep ini dari proyek?');
+        if (!confirmed) return;
+
+        const res = await ApiClient.deleteRecipe(recipeId);
+        if (res.success) {
+          UI.showToast('Resep berhasil dihapus dari proyek.', 'info');
+          fetchAndRenderProjectsModal(projectsSearchInput ? projectsSearchInput.value : '');
+        } else {
+          UI.showToast(`Gagal menghapus resep: ${res.error || ''}`, 'error');
+        }
+      }
+    });
+  }
+
+  /**
+   * Muat resep yang disimpan kembali ke tampilan Workspace Utama
+   */
+  function loadRecipeToWorkspace(recipeRecord) {
+    const adaptedRecipe = {
+      color_name_id: recipeRecord.color_name,
+      color_name_en: '',
+      hex: recipeRecord.hex_code,
+      simulated_physical_hex: recipeRecord.simulated_physical_hex || recipeRecord.hex_code,
+      total_volume_liters: recipeRecord.total_volume_liters,
+      pigments: Array.isArray(recipeRecord.pigment_ratios) ? recipeRecord.pigment_ratios : [],
+      instructions: Array.isArray(recipeRecord.mixing_instructions) ? recipeRecord.mixing_instructions : [],
+      local_brand_matches: Array.isArray(recipeRecord.local_brand_matches) ? recipeRecord.local_brand_matches : [],
+      artist_tips: recipeRecord.artist_tips || ''
+    };
+
+    currentActiveRecipe = adaptedRecipe;
+    UI.renderRecipeCard(adaptedRecipe);
+    sectionResults.classList.remove('hidden');
+    sectionResults.scrollIntoView({ behavior: 'smooth' });
+
+    // Sinkronkan ke CanvasEngine & Swatch terpilih
+    CanvasEngine.setSelectedColor(recipeRecord.hex_code);
+    if (btnSingleSwatch) btnSingleSwatch.style.backgroundColor = recipeRecord.hex_code;
+    if (btnSingleHexLabel) btnSingleHexLabel.textContent = recipeRecord.hex_code;
+
+    // Sinkronkan input volume
+    if (paintVolumeInput) {
+      paintVolumeInput.value = recipeRecord.total_volume_liters;
+    }
+    if (paintVolumeUnit) {
+      paintVolumeUnit.value = 'L';
+    }
+    updateEstimatedVolume();
+
+    projectsModal.classList.add('hidden');
+    UI.showToast(`Resep "${recipeRecord.color_name}" siap diinspeksi di workspace!`, 'success');
+  }
+
+  // ==========================================
+  // 6. SAVE RECIPE MODAL WORKFLOW
+  // ==========================================
+
+  // Buka Modal Simpan Resep (Event delegation pada tombol di Recipe Card)
+  document.addEventListener('click', async (e) => {
+    const trigger = e.target.closest('#btn-save-recipe-trigger');
+    if (!trigger) return;
+
+    if (!currentActiveRecipe) {
+      // Coba ambil dari localStorage jika tersedia
+      try {
+        const cached = localStorage.getItem('muralmix_last_recipe');
+        if (cached) currentActiveRecipe = JSON.parse(cached);
+      } catch (_) {}
+    }
+
+    if (!currentActiveRecipe) {
+      UI.showToast('Belum ada resep aktif yang siap disimpan. Silakan racik warna terlebih dahulu.', 'error');
+      return;
+    }
+
+    // Isi preview resep
+    const digitalHex = currentActiveRecipe.hex || '#6366F1';
+    const colorName = currentActiveRecipe.color_name_id || 'Warna Mural';
+    const volumeLiters = currentActiveRecipe.total_volume_liters || 1.0;
+
+    if (savePreviewSwatch) savePreviewSwatch.style.backgroundColor = digitalHex;
+    if (savePreviewTitle) savePreviewTitle.textContent = colorName;
+    if (savePreviewMeta) savePreviewMeta.textContent = `${digitalHex} • ${volumeLiters} L (${Math.round(volumeLiters * 1000)} mL)`;
+
+    // Muat daftar proyek ke select dropdown
+    if (selectTargetProject) {
+      selectTargetProject.innerHTML = '<option value="">Memuat daftar proyek...</option>';
+      const res = await ApiClient.listProjects();
+      if (res.success && Array.isArray(res.data) && res.data.length > 0) {
+        selectTargetProject.innerHTML = res.data.map(p => `
+          <option value="${p.id}">${p.title} ${p.target_volume_liters > 0 ? `(${p.target_volume_liters} L)` : ''}</option>
+        `).join('');
+        // Tampilkan tab existing by default
+        activateSaveTab('existing');
+      } else {
+        selectTargetProject.innerHTML = '<option value="">(Belum ada proyek — buat proyek baru di bawah)</option>';
+        // Otomatis arahkan ke tab buat baru jika belum ada proyek
+        activateSaveTab('new');
+      }
+    }
+
+    if (saveRecipeModal) {
+      saveRecipeModal.classList.remove('hidden');
+    }
+  });
+
+  function activateSaveTab(tab) {
+    if (tab === 'existing') {
+      tabChooseExistingProject.className = 'text-xs font-semibold px-3 py-1.5 rounded-lg bg-blue-600 text-white transition';
+      tabCreateNewProjectFirst.className = 'text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 transition';
+      panelExistingProject.classList.remove('hidden');
+      panelNewProject.classList.add('hidden');
+    } else {
+      tabCreateNewProjectFirst.className = 'text-xs font-semibold px-3 py-1.5 rounded-lg bg-blue-600 text-white transition';
+      tabChooseExistingProject.className = 'text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 transition';
+      panelNewProject.classList.remove('hidden');
+      panelExistingProject.classList.add('hidden');
+    }
+  }
+
+  if (tabChooseExistingProject && tabCreateNewProjectFirst) {
+    tabChooseExistingProject.addEventListener('click', () => activateSaveTab('existing'));
+    tabCreateNewProjectFirst.addEventListener('click', () => activateSaveTab('new'));
+  }
+
+  if (btnCloseSaveRecipeModal && saveRecipeModal) {
+    btnCloseSaveRecipeModal.addEventListener('click', () => saveRecipeModal.classList.add('hidden'));
+    if (btnCancelSaveRecipe) {
+      btnCancelSaveRecipe.addEventListener('click', () => saveRecipeModal.classList.add('hidden'));
+    }
+  }
+
+  // Submit Simpan Resep
+  if (btnSubmitSaveRecipe) {
+    btnSubmitSaveRecipe.addEventListener('click', async () => {
+      if (!currentActiveRecipe) {
+        UI.showToast('Tidak ada resep yang aktif.', 'error');
+        return;
+      }
+
+      let targetProjectId = null;
+      let projectTitle = '';
+
+      // Cek apakah memilih proyek yang ada atau membuat proyek baru
+      const isNewProjectMode = !panelNewProject.classList.contains('hidden');
+
+      if (isNewProjectMode) {
+        const title = inputNewProjectTitle ? inputNewProjectTitle.value.trim() : '';
+        if (!title) {
+          UI.showToast('Harap masukkan judul proyek mural baru.', 'error');
+          if (inputNewProjectTitle) inputNewProjectTitle.focus();
+          return;
+        }
+
+        const notes = inputNewProjectNotes ? inputNewProjectNotes.value.trim() : '';
+        const shouldAttachImage = checkAttachCurrentImage && checkAttachCurrentImage.checked;
+        const imageBlob = shouldAttachImage ? await getCurrentCanvasBlob() : null;
+
+        btnSubmitSaveRecipe.disabled = true;
+        btnSubmitSaveRecipe.textContent = 'Menyimpan...';
+
+        const projRes = await ApiClient.createProject({
+          title,
+          targetVolumeLiters: currentActiveRecipe.total_volume_liters || 0,
+          notes,
+          imageBlob
+        });
+
+        if (!projRes.success) {
+          btnSubmitSaveRecipe.disabled = false;
+          btnSubmitSaveRecipe.textContent = 'Simpan Resep';
+          UI.showToast(`Gagal membuat proyek: ${projRes.error || ''}`, 'error');
+          return;
+        }
+
+        targetProjectId = projRes.data.id;
+        projectTitle = projRes.data.title;
+      } else {
+        targetProjectId = selectTargetProject ? selectTargetProject.value : null;
+        if (!targetProjectId) {
+          UI.showToast('Harap pilih salah satu proyek tujuan, atau buat proyek baru.', 'error');
+          return;
+        }
+        const selectedOpt = selectTargetProject.options[selectTargetProject.selectedIndex];
+        projectTitle = selectedOpt ? selectedOpt.textContent : 'Proyek';
+
+        btnSubmitSaveRecipe.disabled = true;
+        btnSubmitSaveRecipe.textContent = 'Menyimpan...';
+      }
+
+      // Simpan resep ke project
+      const recipeRes = await ApiClient.saveRecipeToProject(targetProjectId, currentActiveRecipe);
+      btnSubmitSaveRecipe.disabled = false;
+      btnSubmitSaveRecipe.textContent = 'Simpan Resep';
+
+      if (recipeRes.success) {
+        saveRecipeModal.classList.add('hidden');
+        if (inputNewProjectTitle) inputNewProjectTitle.value = '';
+        if (inputNewProjectNotes) inputNewProjectNotes.value = '';
+
+        updateSavedProjectsBadge();
+        UI.showToast(`Resep ${currentActiveRecipe.color_name_id || currentActiveRecipe.hex} berhasil disimpan ke "${projectTitle}"!`, 'success');
+      } else {
+        UI.showToast(`Gagal menyimpan resep: ${recipeRes.error || ''}`, 'error');
+      }
+    });
+  }
+
+  // ==========================================
+  // 7. STANDALONE CREATE NEW PROJECT MODAL
+  // ==========================================
+  if (btnCreateProjectModalTrigger && newProjectModal) {
+    btnCreateProjectModalTrigger.addEventListener('click', () => {
+      newProjectModal.classList.remove('hidden');
+      if (modalInputProjectTitle) modalInputProjectTitle.value = '';
+      if (modalInputProjectVolume) modalInputProjectVolume.value = '';
+      if (modalInputProjectNotes) modalInputProjectNotes.value = '';
+      if (modalInputProjectTitle) modalInputProjectTitle.focus();
+    });
+
+    btnCloseNewProjectModal.addEventListener('click', () => newProjectModal.classList.add('hidden'));
+    if (btnCancelCreateProject) {
+      btnCancelCreateProject.addEventListener('click', () => newProjectModal.classList.add('hidden'));
+    }
+
+    if (btnSubmitCreateProject) {
+      btnSubmitCreateProject.addEventListener('click', async () => {
+        const title = modalInputProjectTitle ? modalInputProjectTitle.value.trim() : '';
+        if (!title) {
+          UI.showToast('Harap masukkan nama proyek mural.', 'error');
+          if (modalInputProjectTitle) modalInputProjectTitle.focus();
+          return;
+        }
+
+        const vol = parseFloat(modalInputProjectVolume ? modalInputProjectVolume.value : 0) || 0;
+        const notes = modalInputProjectNotes ? modalInputProjectNotes.value.trim() : '';
+        const imageBlob = await getCurrentCanvasBlob();
+
+        btnSubmitCreateProject.disabled = true;
+        btnSubmitCreateProject.textContent = 'Membuat...';
+
+        const res = await ApiClient.createProject({
+          title,
+          targetVolumeLiters: vol,
+          notes,
+          imageBlob
+        });
+
+        btnSubmitCreateProject.disabled = false;
+        btnSubmitCreateProject.textContent = 'Buat Proyek';
+
+        if (res.success) {
+          newProjectModal.classList.add('hidden');
+          UI.showToast(`Proyek "${title}" berhasil dibuat!`, 'success');
+          updateSavedProjectsBadge();
+          fetchAndRenderProjectsModal(projectsSearchInput ? projectsSearchInput.value : '');
+        } else {
+          UI.showToast(`Gagal membuat proyek: ${res.error || ''}`, 'error');
+        }
+      });
+    }
   }
 
   // Close modals on ESC key
@@ -442,8 +890,17 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!projectsModal.classList.contains('hidden')) {
         projectsModal.classList.add('hidden');
       }
+      if (saveRecipeModal && !saveRecipeModal.classList.contains('hidden')) {
+        saveRecipeModal.classList.add('hidden');
+      }
+      if (newProjectModal && !newProjectModal.classList.contains('hidden')) {
+        newProjectModal.classList.add('hidden');
+      }
     }
   });
+
+  // Inisialisasi awal badge proyek
+  updateSavedProjectsBadge();
 
   // Welcome Toast on load
   setTimeout(() => {

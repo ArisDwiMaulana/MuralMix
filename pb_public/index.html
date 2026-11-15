@@ -433,21 +433,169 @@
 
   <!-- SAVED PROJECTS MODAL -->
   <div id="projects-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden shadow-2xl p-6">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-3xl w-full max-h-[88vh] flex flex-col overflow-hidden shadow-2xl p-6 space-y-4">
       <div class="flex items-center justify-between pb-4 border-b border-slate-800">
         <div>
-          <h3 class="text-lg font-bold text-white">Koleksi Proyek Mural & Resep</h3>
-          <p class="text-xs text-slate-400">Database SQLite PocketBase Lokal</p>
+          <div class="flex items-center gap-2.5">
+            <h3 class="text-lg font-bold text-white">Koleksi Proyek Mural & Resep</h3>
+            <span id="modal-projects-count-badge" class="px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-xs font-mono text-slate-300">0 Proyek</span>
+          </div>
+          <p class="text-xs text-slate-400 mt-0.5">Database SQLite PocketBase Lokal</p>
         </div>
-        <button id="btn-close-projects" type="button" class="text-slate-400 hover:text-white p-1 rounded-lg">
+        <div class="flex items-center gap-2">
+          <button id="btn-create-project-modal-trigger" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white transition shadow-sm cursor-pointer">
+            <svg class="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+            </svg>
+            <span>+ Proyek Baru</span>
+          </button>
+          <button id="btn-close-projects" type="button" class="text-slate-400 hover:text-white p-1 rounded-lg">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Search Bar -->
+      <div class="relative">
+        <input type="text" id="projects-search-input" placeholder="Cari proyek berdasarkan judul atau catatan..." class="w-full pl-9 pr-4 py-2 rounded-xl bg-slate-800 border border-slate-700 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-blue-500">
+        <svg class="w-4 h-4 text-slate-500 absolute left-3 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+        </svg>
+      </div>
+
+      <!-- Projects Container -->
+      <div id="projects-list-container" class="flex-1 overflow-y-auto pr-1 py-1 space-y-3">
+        <p class="text-xs text-slate-500 text-center py-8">Memuat proyek tersimpan...</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- SAVE RECIPE TO PROJECT MODAL -->
+  <div id="save-recipe-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl p-6 space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+        <div class="flex items-center gap-2">
+          <svg class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/>
+          </svg>
+          <h3 class="text-base font-bold text-white">Simpan Resep ke Proyek</h3>
+        </div>
+        <button id="btn-close-save-recipe-modal" type="button" class="text-slate-400 hover:text-white p-1 rounded-lg">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
           </svg>
         </button>
       </div>
 
-      <div id="projects-list-container" class="flex-1 overflow-y-auto py-4 space-y-3">
-        <p class="text-xs text-slate-500 text-center py-8">Belum ada proyek mural yang disimpan.</p>
+      <!-- Preview Resep yang Akan Disimpan -->
+      <div id="save-recipe-preview-box" class="p-3.5 rounded-xl bg-slate-800/60 border border-slate-700/60 flex items-center gap-3">
+        <div id="save-preview-swatch" class="w-10 h-10 rounded-xl border border-white/20 shadow-sm flex-shrink-0" style="background-color: #6366F1;"></div>
+        <div class="flex-1 min-w-0">
+          <h4 id="save-preview-title" class="text-xs font-bold text-white truncate">Warna Terpilih</h4>
+          <p id="save-preview-meta" class="text-[11px] font-mono text-slate-400 truncate">#6366F1 • 1.00 L</p>
+        </div>
+      </div>
+
+      <!-- Pilihan Target Proyek (Existing vs New) -->
+      <div class="space-y-3">
+        <div class="flex items-center gap-2 border-b border-slate-800 pb-2">
+          <button type="button" id="tab-choose-existing-project" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-blue-600 text-white transition">
+            Pilih Proyek Ada
+          </button>
+          <button type="button" id="tab-create-new-project-first" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
+            + Buat Proyek Baru
+          </button>
+        </div>
+
+        <!-- Mode 1: Pilih Proyek yang Sudah Ada -->
+        <div id="panel-existing-project" class="space-y-3">
+          <div>
+            <label for="select-target-project" class="block text-xs font-semibold text-slate-300 mb-1.5">
+              Pilih Proyek Mural Tujuan <span class="text-amber-400">*</span>
+            </label>
+            <select id="select-target-project" class="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-xs font-medium focus:outline-none focus:border-blue-500">
+              <option value="">Memuat daftar proyek...</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Mode 2: Buat Proyek Baru Sekaligus -->
+        <div id="panel-new-project" class="space-y-3 hidden">
+          <div>
+            <label for="input-new-project-title" class="block text-xs font-semibold text-slate-300 mb-1">
+              Nama Proyek Mural Baru <span class="text-amber-400">*</span>
+            </label>
+            <input type="text" id="input-new-project-title" placeholder="Contoh: Mural Cafe Senja, Dinding Kamar Anak" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500">
+          </div>
+          <div>
+            <label for="input-new-project-notes" class="block text-xs font-semibold text-slate-300 mb-1">
+              Catatan Proyek (Opsional)
+            </label>
+            <textarea id="input-new-project-notes" rows="2" placeholder="Catatan lokasi dinding, teknik, atau nomor klien..." class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 resize-none"></textarea>
+          </div>
+          <div class="flex items-center gap-2 pt-1">
+            <input type="checkbox" id="check-attach-current-image" checked class="w-4 h-4 rounded bg-slate-800 border-slate-700 text-blue-600 focus:ring-0">
+            <label for="check-attach-current-image" class="text-xs text-slate-300 cursor-pointer">
+              Sertakan gambar desain mural saat ini sebagai thumbnail proyek
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="pt-3 border-t border-slate-800 flex items-center justify-end gap-2">
+        <button id="btn-cancel-save-recipe" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white hover:bg-slate-800 transition">
+          Batal
+        </button>
+        <button id="btn-submit-save-recipe" type="button" class="px-5 py-2 rounded-xl text-xs font-semibold text-white bg-blue-600 hover:bg-blue-500 transition shadow-lg shadow-blue-900/20">
+          Simpan Resep
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STANDALONE CREATE NEW PROJECT MODAL -->
+  <div id="new-project-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full overflow-hidden shadow-2xl p-6 space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+        <h3 class="text-base font-bold text-white">Buat Proyek Mural Baru</h3>
+        <button id="btn-close-new-project-modal" type="button" class="text-slate-400 hover:text-white p-1 rounded-lg">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label for="modal-input-project-title" class="block text-xs font-semibold text-slate-300 mb-1">
+            Nama Proyek <span class="text-amber-400">*</span>
+          </label>
+          <input type="text" id="modal-input-project-title" placeholder="Contoh: Mural Restoran Tropis" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500">
+        </div>
+        <div>
+          <label for="modal-input-project-volume" class="block text-xs font-semibold text-slate-300 mb-1">
+            Target Total Cat (Liter, Opsional)
+          </label>
+          <input type="number" id="modal-input-project-volume" step="0.1" min="0" placeholder="Contoh: 5.0" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500">
+        </div>
+        <div>
+          <label for="modal-input-project-notes" class="block text-xs font-semibold text-slate-300 mb-1">
+            Catatan Tambahan (Opsional)
+          </label>
+          <textarea id="modal-input-project-notes" rows="2" placeholder="Catatan lokasi, dinding plesteran halus, dll..." class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 resize-none"></textarea>
+        </div>
+      </div>
+
+      <div class="pt-3 border-t border-slate-800 flex items-center justify-end gap-2">
+        <button id="btn-cancel-create-project" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white hover:bg-slate-800 transition">
+          Batal
+        </button>
+        <button id="btn-submit-create-project" type="button" class="px-5 py-2 rounded-xl text-xs font-semibold text-white bg-blue-600 hover:bg-blue-500 transition shadow-lg shadow-blue-900/20">
+          Buat Proyek
+        </button>
       </div>
     </div>
   </div>
@@ -489,11 +637,11 @@
   <script src="/libs/pocketbase.umd.js"></script>
 
   <!-- 2. Application Logic Modules -->
-  <script src="/js/ui-components.js?v=5.2"></script>
-  <script src="/js/canvas-engine.js?v=5.2"></script>
-  <script src="/js/color-extractor.js?v=5.2"></script>
-  <script src="/js/paint-calculator.js?v=5.2"></script>
-  <script src="/js/api-client.js?v=5.2"></script>
-  <script src="/js/app.js?v=5.2"></script>
+  <script src="/js/ui-components.js?v=6.0"></script>
+  <script src="/js/canvas-engine.js?v=6.0"></script>
+  <script src="/js/color-extractor.js?v=6.0"></script>
+  <script src="/js/paint-calculator.js?v=6.0"></script>
+  <script src="/js/api-client.js?v=6.0"></script>
+  <script src="/js/app.js?v=6.0"></script>
 </body>
 </html>
