@@ -1,6 +1,6 @@
 /**
  * MuralMix AI — UI Components & Notification Helper
- * Fase 5: Render kartu resep cat (Single & Batch), perbandingan warna fisik vs digital,
+ * Fase 5: Render kartu resep cat tunggal, perbandingan warna fisik vs digital,
  * pigment ratio progress bar, instruksi bertahap, dan toast notifications.
  */
 
@@ -285,71 +285,6 @@ ${recipe.artist_tips || '-'}
     if (!container || !recipe) return;
 
     container.innerHTML = this.createRecipeCardHtml(recipe, 0, false);
-  },
-
-  /**
-   * Render seluruh palet resep cat (Batch Mode)
-   */
-  renderBatchRecipes(recipes, meta = {}) {
-    const container = document.getElementById('recipe-cards-container');
-    if (!container || !Array.isArray(recipes) || recipes.length === 0) return;
-
-    // Hitung total cat dari seluruh warna
-    const totalVolume = recipes.reduce((sum, r) => sum + (parseFloat(r.total_volume_liters) || 0), 0);
-    const totalMl = Math.round(totalVolume * 1000);
-
-    // Color strip segments
-    const colorStripHtml = recipes.map(r => `
-      <div class="h-4 relative group cursor-pointer transition-transform hover:scale-y-125" style="width: ${r.dominance_percentage || (100 / recipes.length)}%; background-color: ${r.hex};" title="${r.color_name_id} (${r.hex}): ${r.dominance_percentage || ''}%"></div>
-    `).join('');
-
-    // Summary Header Banner
-    const summaryBannerHtml = `
-      <div class="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-4 shadow-xl">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <div class="flex items-center gap-2">
-              <span class="px-2.5 py-1 rounded-full bg-blue-900/60 border border-blue-500/40 text-blue-300 text-xs font-bold font-mono">
-                Batch Mode: ${recipes.length} Warna Dominan
-              </span>
-              <span class="text-xs text-slate-400">Total Luas Dinding: <strong class="text-white">${meta.wallArea || '15'} m²</strong></span>
-            </div>
-            <h3 class="text-lg font-bold text-white mt-1">Ringkasan Kebutuhan Cat Seluruh Palet Mural</h3>
-          </div>
-
-          <div class="text-left sm:text-right">
-            <span class="text-xs text-slate-400">Total Seluruh Cat:</span>
-            <div class="text-2xl font-black font-mono text-emerald-400">
-              ${totalVolume.toFixed(2)} Liter
-            </div>
-            <span class="text-[11px] font-mono text-slate-500">± ${totalMl.toLocaleString('id-ID')} mL cat siap pakai</span>
-          </div>
-        </div>
-
-        <!-- Color Segment Strip -->
-        <div class="space-y-1.5">
-          <div class="w-full rounded-lg overflow-hidden flex border border-slate-700/80 shadow-inner">
-            ${colorStripHtml}
-          </div>
-          <div class="flex items-center justify-between text-[11px] text-slate-400">
-            <span>Distribusi Luas Bidang Mural</span>
-            <span class="text-slate-500">Masing-masing warna dihitung proporsional</span>
-          </div>
-        </div>
-      </div>
-    `;
-
-    // Cards list
-    const cardsHtml = recipes.map((r, idx) => this.createRecipeCardHtml(r, idx, true)).join('');
-
-    container.innerHTML = `
-      <div class="space-y-6">
-        ${summaryBannerHtml}
-        <div class="space-y-6">
-          ${cardsHtml}
-        </div>
-      </div>
-    `;
   }
 };
 

@@ -430,28 +430,6 @@ const PaintCalculator = (() => {
         local_brand_matches: localBrandMatches,
         artist_tips: artistTips
       };
-    },
-
-    /**
-     * Formulasi batch cat lengkap (Fallback Engine untuk seluruh palet)
-     */
-    generateBatchFormulas(paletteOrColors, totalWallAreaM2 = 15, coverageRate = 10) {
-      if (!Array.isArray(paletteOrColors) || paletteOrColors.length === 0) return [];
-
-      const totalVol = this.calculateVolume(totalWallAreaM2, coverageRate);
-      const count = paletteOrColors.length;
-
-      return paletteOrColors.map((item, idx) => {
-        let hex = typeof item === 'string' ? item : item.hex;
-        let pct = (item && typeof item.percentage === 'number') ? item.percentage : (100 / count);
-        
-        // Luas dinding proporsional per warna
-        const colorArea = (totalWallAreaM2 * (pct / 100));
-        const formula = this.generateFormula(hex, colorArea, coverageRate);
-        formula.dominance_percentage = Number(pct.toFixed(1));
-        formula.order = idx + 1;
-        return formula;
-      });
     }
   };
 })();

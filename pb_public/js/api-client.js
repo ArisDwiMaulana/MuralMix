@@ -1,7 +1,7 @@
 /**
  * MuralMix AI — API Client & Communication Layer
- * Fase 5: Penghubung frontend dengan backend PocketBase (/api/mix-paint & /api/mix-paint-batch)
- * dilengkapi offline caching & graceful fallback ke PaintCalculator.
+ * Fase 5: Penghubung frontend dengan backend PocketBase (/api/mix-paint)
+ * didukung Google Gemini 3.5 Flash, offline caching & graceful fallback ke PaintCalculator.
  */
 
 const ApiClient = (() => {
@@ -111,82 +111,6 @@ const ApiClient = (() => {
           source: 'fallback',
           fallbackReason: err.name === 'AbortError' ? 'Batas waktu AI terlampaui' : 'Koneksi jaringan terputus',
           data: fallbackRecipe
-        };
-      }
-    },
-
-    /**
-     * Racik Seluruh Palet Dominan (Batch Color Mixing)
-     * Mengirim ke /api/mix-paint-batch (Gemini AI).
-     * Jika gagal, otomatis fallback ke PaintCalculator.generateBatchFormulas.
-     */
-    async mixPaintBatch({ palette, wallArea = 15, coverageRate = 10 }) {
-      if (!Array.isArray(palette) || palette.length === 0) {
-        throw new Error('Palet warna kosong.');
-      }
-
-      // Ambil array hex kode
-      const hexColors = palette.map(p => typeof p === 'string' ? p : p.hex);
-      const totalWallArea = parseFloat(wallArea) || 15;
-      const rate = parseFloat(coverageRate) || 10;
-
-      const payload = {
-        colors: hexColors,
-        wall_area_m2: totalWallArea,
-        coverage_rate: rate
-      };
-
-      try {
-        const res = await fetchWithTimeout('/api/mix-paint-batch', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        }, 16000); // 16s timeout for batch
-
-        const json = await res.json();
-
-        if (res.ok && json.status === 'success' && Array.isArray(json.data) && json.data.length > 0) {
-          // Sisipkan persentase dominasi ke setiap resep jika ada data dari palet K-Means
-          const recipesWithMeta = json.data.map((recipe, idx) => {
-            const originalPaletteItem = palette[idx];
-            if (originalPaletteItem && typeof originalPaletteItem.percentage === 'number') {
-              recipe.dominance_percentage = originalPaletteItem.percentage;
-            }
-            recipe.order = idx + 1;
-            return recipe;
-          });
-
-          // Cache ke localStorage
-          try {
-            localStorage.setItem('muralmix_last_batch', JSON.stringify(recipesWithMeta));
-          } catch (_) {}
-
-          return {
-            success: true,
-            source: 'ai',
-            count: recipesWithMeta.length,
-            data: recipesWithMeta
-          };
-        } else {
-          console.warn('[ApiClient] Batch API server error, beralih ke mesin subtraktif lokal:', json);
-          const fallbackRecipes = PaintCalculator.generateBatchFormulas(palette, totalWallArea, rate);
-          return {
-            success: true,
-            source: 'fallback',
-            fallbackReason: json.message || 'Layanan cloud AI sedang padat',
-            count: fallbackRecipes.length,
-            data: fallbackRecipes
-          };
-        }
-      } catch (err) {
-        console.warn('[ApiClient] Batch request offline/timeout, beralih ke mesin subtraktif lokal:', err.message);
-        const fallbackRecipes = PaintCalculator.generateBatchFormulas(palette, totalWallArea, rate);
-        return {
-          success: true,
-          source: 'fallback',
-          fallbackReason: err.name === 'AbortError' ? 'Batas waktu AI terlampaui' : 'Koneksi jaringan terputus',
-          count: fallbackRecipes.length,
-          data: fallbackRecipes
         };
       }
     }
