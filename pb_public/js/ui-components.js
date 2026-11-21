@@ -264,6 +264,13 @@ ${recipe.artist_tips || '-'}
           </div>
 
           <div class="flex items-center gap-2">
+            <button type="button" id="btn-card-export-png" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer" title="Unduh Kartu Resep Ini sebagai Gambar PNG HD">
+              <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+              </svg>
+              <span>Ekspor PNG</span>
+            </button>
+
             <button type="button" onclick="UI.copyRecipeToClipboard(${JSON.stringify(recipe).replace(/"/g, '&quot;')})" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
               <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/>
@@ -371,6 +378,11 @@ ${recipe.artist_tips || '-'}
             </div>
 
             <div class="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
+              <button type="button" data-action="export-recipe-png" data-project-id="${p.id}" data-recipe-id="${r.id}" class="btn-export-recipe-png p-1.5 rounded-lg text-slate-400 hover:text-emerald-400 hover:bg-slate-800 transition cursor-pointer" title="Ekspor Resep Ini sebagai Gambar PNG">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                </svg>
+              </button>
               <button type="button" data-action="load-recipe" data-project-id="${p.id}" data-recipe-id="${r.id}" class="btn-load-recipe px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
                 Buka Resep
               </button>
@@ -513,6 +525,392 @@ TIPS SENIMAN:
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
+  },
+
+  /**
+   * Ekspor kartu resep fisik ke format gambar PNG berkualitas tinggi (Retina 2x)
+   */
+  exportRecipeAsPng(recipe) {
+    if (!recipe) {
+      this.showToast('Tidak ada resep aktif untuk diekspor.', 'error');
+      return;
+    }
+
+    const digitalHex = (recipe.hex || '#6366F1').toUpperCase();
+    const physicalHex = (recipe.simulated_physical_hex || recipe.hex || '#6366F1').toUpperCase();
+    const colorNameId = recipe.color_name_id || 'Warna Mural';
+    const colorNameEn = recipe.color_name_en ? `(${recipe.color_name_en})` : '';
+    const totalVolumeLiters = typeof recipe.total_volume_liters === 'number' ? recipe.total_volume_liters : parseFloat(recipe.total_volume_liters) || 1.0;
+    const totalVolumeMl = Math.round(totalVolumeLiters * 1000);
+    const pigments = Array.isArray(recipe.pigments) ? recipe.pigments : [];
+    const instructions = Array.isArray(recipe.instructions) ? recipe.instructions : [];
+    const brands = Array.isArray(recipe.local_brand_matches) ? recipe.local_brand_matches : [];
+    const tips = recipe.artist_tips || 'Lakukan swatch test kecil sebelum mengaplikasikan ke seluruh permukaan dinding.';
+
+    // Dimensi Kanvas Kartu (Desain Studio 900px, 2x Retina untuk kualitas cetak tajam)
+    const scale = 2;
+    const cardWidth = 900;
+    const padding = 44;
+    const contentWidth = cardWidth - (padding * 2);
+
+    // Hitung tinggi perkiraan instruksi dan tips
+    let estimatedInstructionsHeight = 40;
+    instructions.forEach(step => {
+      const lines = Math.max(1, Math.ceil(step.length / 65));
+      estimatedInstructionsHeight += (lines * 22) + 10;
+    });
+
+    let estimatedTipsHeight = 40;
+    const tipLines = Math.max(2, Math.ceil(tips.length / 50));
+    estimatedTipsHeight += (tipLines * 20);
+
+    const brandsCount = Math.max(1, brands.length);
+    const brandsHeight = Math.max(80, brandsCount * 40);
+    const bottomSectionHeight = Math.max(brandsHeight, estimatedTipsHeight) + 40;
+
+    const cardHeight = padding + 60 + 20 + 130 + 20 + 170 + 20 + estimatedInstructionsHeight + 20 + bottomSectionHeight + 50 + padding;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = cardWidth * scale;
+    canvas.height = cardHeight * scale;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(scale, scale);
+
+    // Utility: Gambar rounded rectangle
+    function drawRoundRect(x, y, w, h, r, fillColor, strokeColor, lineWidth = 1) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+      if (fillColor) {
+        ctx.fillStyle = fillColor;
+        ctx.fill();
+      }
+      if (strokeColor) {
+        ctx.strokeStyle = strokeColor;
+        ctx.lineWidth = lineWidth;
+        ctx.stroke();
+      }
+    }
+
+    // Utility: Text wrapping dengan multi-paragraph support
+    function drawWrappedText(text, x, y, maxWidth, lineHeight, font, color) {
+      ctx.font = font;
+      ctx.fillStyle = color;
+      const paragraphs = String(text || '').split('\n');
+      let curY = y;
+      paragraphs.forEach(paragraph => {
+        const words = paragraph.split(' ');
+        let line = '';
+        for (let n = 0; n < words.length; n++) {
+          const testLine = line + words[n] + ' ';
+          const metrics = ctx.measureText(testLine);
+          if (metrics.width > maxWidth && n > 0) {
+            ctx.fillText(line, x, curY);
+            line = words[n] + ' ';
+            curY += lineHeight;
+          } else {
+            line = testLine;
+          }
+        }
+        ctx.fillText(line, x, curY);
+        curY += lineHeight;
+      });
+      return curY;
+    }
+
+    // 1. Latar Belakang Kartu (Dark Minimalist Slate)
+    drawRoundRect(0, 0, cardWidth, cardHeight, 0, '#090d16', null);
+    drawRoundRect(padding / 2, padding / 2, cardWidth - padding, cardHeight - padding, 24, '#0f172a', '#1e293b', 1.5);
+
+    let curY = padding + 15;
+
+    // 2. Header: Logo, App Title, Tanggal
+    const dots = ['#F8FAFC', '#334155', '#EF4444', '#FACC15', '#3B82F6'];
+    dots.forEach((c, idx) => {
+      ctx.beginPath();
+      ctx.arc(padding + (idx * 14) + 6, curY + 6, 5, 0, Math.PI * 2);
+      ctx.fillStyle = c;
+      ctx.fill();
+    });
+
+    ctx.font = 'bold 20px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillText('MuralMix AI', padding + 85, curY + 12);
+
+    ctx.font = '10px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.fillStyle = '#64748B';
+    ctx.fillText('SUBTRACTIVE PIGMENT FORMULATION SHEET', padding + 85, curY + 28);
+
+    const dateStr = new Date().toLocaleDateString('id-ID', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric'
+    });
+    ctx.font = '11px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.fillStyle = '#94A3B8';
+    ctx.textAlign = 'right';
+    ctx.fillText(dateStr, cardWidth - padding - 10, curY + 18);
+    ctx.textAlign = 'left';
+
+    curY += 50;
+
+    // Divider
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(padding, curY);
+    ctx.lineTo(cardWidth - padding, curY);
+    ctx.stroke();
+
+    curY += 24;
+
+    // 3. Hero Swatches & Color Name & Volume
+    const swatchSize = 90;
+    // Digital Swatch
+    drawRoundRect(padding, curY, swatchSize, swatchSize, 16, digitalHex, '#334155', 2);
+    drawRoundRect(padding + 6, curY + swatchSize - 22, swatchSize - 12, 16, 4, 'rgba(0,0,0,0.7)', null);
+    ctx.font = 'bold 9px ui-monospace, SFMono-Regular, monospace';
+    ctx.fillStyle = '#F8FAFC';
+    ctx.textAlign = 'center';
+    ctx.fillText('DIGITAL', padding + (swatchSize / 2), curY + swatchSize - 10);
+
+    // Physical Swatch
+    const swatch2X = padding + swatchSize + 12;
+    drawRoundRect(swatch2X, curY, swatchSize, swatchSize, 16, physicalHex, '#475569', 2);
+    drawRoundRect(swatch2X + 6, curY + swatchSize - 22, swatchSize - 12, 16, 4, 'rgba(0,0,0,0.7)', null);
+    ctx.fillStyle = '#FDE047';
+    ctx.fillText('FISIK', swatch2X + (swatchSize / 2), curY + swatchSize - 10);
+    ctx.textAlign = 'left';
+
+    // Info Warna di samping Swatch
+    const textStartX = swatch2X + swatchSize + 24;
+    ctx.font = 'bold 24px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillText(colorNameId, textStartX, curY + 28);
+
+    if (colorNameEn) {
+      ctx.font = 'italic 13px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.fillStyle = '#94A3B8';
+      ctx.fillText(colorNameEn, textStartX, curY + 48);
+    }
+
+    ctx.font = '12px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.fillStyle = '#CBD5E1';
+    ctx.fillText(`Target: ${digitalHex}   •   Simulasi Fisik: ${physicalHex}`, textStartX, curY + 74);
+
+    // Kotak Volume Target di kanan
+    const volBoxWidth = 190;
+    const volBoxHeight = 84;
+    const volBoxX = cardWidth - padding - volBoxWidth;
+    drawRoundRect(volBoxX, curY + 3, volBoxWidth, volBoxHeight, 14, '#064e3b33', '#059669', 1.5);
+
+    ctx.font = '10px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    ctx.fillStyle = '#A7F3D0';
+    ctx.fillText('KEBUTUHAN CAT:', volBoxX + 16, curY + 26);
+
+    ctx.font = 'bold 22px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.fillStyle = '#34D399';
+    ctx.fillText(`${totalVolumeLiters} Liter`, volBoxX + 16, curY + 54);
+
+    ctx.font = '11px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.fillStyle = '#6EE7B7';
+    ctx.fillText(`± ${totalVolumeMl.toLocaleString('id-ID')} mL`, volBoxX + 16, curY + 74);
+
+    curY += swatchSize + 24;
+
+    // Divider
+    ctx.beginPath();
+    ctx.moveTo(padding, curY);
+    ctx.lineTo(cardWidth - padding, curY);
+    ctx.stroke();
+
+    curY += 24;
+
+    // 4. Komposisi Pigmen Dasar (Subtractive 5 Pigments)
+    ctx.font = 'bold 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    ctx.fillStyle = '#94A3B8';
+    ctx.fillText('KOMPOSISI TAKARAN PIGMEN DASAR (100%)', padding, curY);
+
+    ctx.font = '11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    ctx.fillStyle = '#64748B';
+    ctx.textAlign = 'right';
+    ctx.fillText('Model Subtraktif 5 Pigmen', cardWidth - padding, curY);
+    ctx.textAlign = 'left';
+
+    curY += 14;
+
+    // Visual Segmented Bar
+    const barHeight = 16;
+    let barX = padding;
+    const barWidth = contentWidth;
+
+    pigments.forEach((p) => {
+      const segWidth = (p.percentage / 100) * barWidth;
+      if (segWidth > 0) {
+        ctx.fillStyle = p.hex || '#64748B';
+        ctx.fillRect(barX, curY, segWidth, barHeight);
+        barX += segWidth;
+      }
+    });
+    drawRoundRect(padding, curY, barWidth, barHeight, 4, null, '#334155', 1);
+
+    curY += barHeight + 16;
+
+    // Kartu Tiap Pigmen (5 kolom horizontal)
+    const cardGap = 10;
+    const colWidth = (contentWidth - (cardGap * 4)) / 5;
+    const colHeight = 72;
+
+    pigments.forEach((p, idx) => {
+      const colX = padding + (idx * (colWidth + cardGap));
+      drawRoundRect(colX, curY, colWidth, colHeight, 10, '#1e293b66', '#334155', 1);
+
+      // Lingkaran warna pigmen
+      ctx.beginPath();
+      ctx.arc(colX + 16, curY + 20, 7, 0, Math.PI * 2);
+      ctx.fillStyle = p.hex || '#FFFFFF';
+      ctx.fill();
+      ctx.strokeStyle = '#64748B';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      // Nama pigmen
+      ctx.font = 'bold 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.fillStyle = '#F8FAFC';
+      ctx.fillText(p.name, colX + 28, curY + 24);
+
+      // Persentase & mL
+      ctx.font = 'bold 16px ui-monospace, SFMono-Regular, monospace';
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillText(`${p.percentage}%`, colX + 14, curY + 46);
+
+      ctx.font = '11px ui-monospace, SFMono-Regular, monospace';
+      ctx.fillStyle = '#94A3B8';
+      ctx.fillText(`${p.volume_ml || 0} mL`, colX + 14, curY + 62);
+    });
+
+    curY += colHeight + 24;
+
+    // Divider
+    ctx.beginPath();
+    ctx.moveTo(padding, curY);
+    ctx.lineTo(cardWidth - padding, curY);
+    ctx.stroke();
+
+    curY += 24;
+
+    // 5. Petunjuk Peracikan Bertahap
+    ctx.font = 'bold 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    ctx.fillStyle = '#94A3B8';
+    ctx.fillText('PETUNJUK PERACIKAN BERTAHAP', padding, curY);
+
+    curY += 20;
+
+    instructions.forEach((step, idx) => {
+      const badgeSize = 18;
+      drawRoundRect(padding, curY - 13, badgeSize, badgeSize, 9, '#1e293b', '#475569', 1);
+      ctx.font = 'bold 10px ui-monospace, SFMono-Regular, monospace';
+      ctx.fillStyle = '#E2E8F0';
+      ctx.textAlign = 'center';
+      ctx.fillText(`${idx + 1}`, padding + (badgeSize / 2), curY);
+      ctx.textAlign = 'left';
+
+      curY = drawWrappedText(step, padding + 28, curY, contentWidth - 32, 18, '12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif', '#CBD5E1');
+      curY += 6;
+    });
+
+    curY += 12;
+
+    // Divider
+    ctx.beginPath();
+    ctx.moveTo(padding, curY);
+    ctx.lineTo(cardWidth - padding, curY);
+    ctx.stroke();
+
+    curY += 24;
+
+    // 6. Rekomendasi Merek & Tips Seniman
+    const col2Width = (contentWidth - 16) / 2;
+    ctx.font = 'bold 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    ctx.fillStyle = '#94A3B8';
+    ctx.fillText('REKOMENDASI MEREK LOKAL', padding, curY);
+
+    let brandsY = curY + 16;
+    if (brands.length > 0) {
+      brands.forEach(b => {
+        drawRoundRect(padding, brandsY, col2Width, 32, 6, '#1e293b66', '#334155', 1);
+        ctx.font = 'bold 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+        ctx.fillStyle = '#FBBF24';
+        ctx.fillText(b.brand + ':', padding + 12, brandsY + 20);
+
+        ctx.font = '11px ui-monospace, SFMono-Regular, monospace';
+        ctx.fillStyle = '#F1F5F9';
+        ctx.fillText(b.code_or_series || '', padding + 75, brandsY + 20);
+        brandsY += 38;
+      });
+    } else {
+      ctx.font = '11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.fillStyle = '#64748B';
+      ctx.fillText('Standar cat dinding akrilik/emulsi', padding, brandsY + 15);
+      brandsY += 35;
+    }
+
+    const tipsBoxX = padding + col2Width + 16;
+    const tipsBoxHeight = Math.max(80, (brandsY - curY) + 10);
+    drawRoundRect(tipsBoxX, curY - 5, col2Width, tipsBoxHeight, 10, '#1e293b55', '#334155', 1);
+
+    ctx.font = 'bold 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    ctx.fillStyle = '#FBBF24';
+    ctx.fillText('💡 TIPS SENIMAN MURAL:', tipsBoxX + 14, curY + 18);
+
+    drawWrappedText(tips, tipsBoxX + 14, curY + 38, col2Width - 28, 16, '11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif', '#CBD5E1');
+
+    curY = Math.max(brandsY, curY + tipsBoxHeight) + 16;
+
+    // Divider
+    ctx.beginPath();
+    ctx.moveTo(padding, curY);
+    ctx.lineTo(cardWidth - padding, curY);
+    ctx.stroke();
+
+    curY += 24;
+
+    // 7. Footer
+    ctx.font = '10px ui-monospace, SFMono-Regular, monospace';
+    ctx.fillStyle = '#64748B';
+    ctx.fillText('MuralMix AI • Kalkulator & Peracik Cat Mural Presisi', padding, curY);
+
+    ctx.textAlign = 'right';
+    ctx.fillText('https://muralmix.app', cardWidth - padding, curY);
+    ctx.textAlign = 'left';
+
+    // Konversi ke berkas PNG dan otomatis unduh
+    canvas.toBlob((blob) => {
+      if (!blob) {
+        this.showToast('Gagal memproses gambar kartu.', 'error');
+        return;
+      }
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      const safeColorName = colorNameId.toLowerCase().replace(/[^a-z0-9]/g, '_');
+      const cleanHex = digitalHex.replace('#', '');
+      link.href = url;
+      link.download = `MuralMix_Resep_${safeColorName}_${cleanHex}.png`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      this.showToast(`Kartu resep "${colorNameId}" berhasil diekspor sebagai gambar PNG!`, 'success');
+    }, 'image/png');
   }
 };
 

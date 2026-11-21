@@ -85,6 +85,10 @@ document.addEventListener('DOMContentLoaded', () => {
   const modalInputProjectVolume = document.getElementById('modal-input-project-volume');
   const modalInputProjectNotes = document.getElementById('modal-input-project-notes');
 
+  // Recipe Action Elements (Export & Save)
+  const btnExportRecipe = document.getElementById('btn-export-recipe');
+  const btnSaveProject = document.getElementById('btn-save-project');
+
   let currentActiveRecipe = null;
   let cachedProjectsWithRecipes = [];
 
@@ -701,7 +705,29 @@ document.addEventListener('DOMContentLoaded', () => {
         loadRecipeToWorkspace(recipeRecord);
       }
 
-      // 5. Hapus Resep dari Proyek
+      // 5. Ekspor Kartu Resep PNG dari Modal Koleksi
+      else if (action === 'export-recipe-png') {
+        const projectItem = cachedProjectsWithRecipes.find(item => item.project.id === projectId);
+        if (!projectItem) return;
+        const recipeRecord = (projectItem.recipes || []).find(r => r.id === recipeId);
+        if (!recipeRecord) return;
+
+        const adaptedRecipe = {
+          hex: recipeRecord.hex_code,
+          color_name_id: recipeRecord.color_name,
+          color_name_en: recipeRecord.color_name_en || '',
+          simulated_physical_hex: recipeRecord.simulated_physical_hex || recipeRecord.hex_code,
+          total_volume_liters: recipeRecord.total_volume_liters,
+          pigments: Array.isArray(recipeRecord.pigment_ratios) ? recipeRecord.pigment_ratios : [],
+          instructions: Array.isArray(recipeRecord.mixing_instructions) ? recipeRecord.mixing_instructions : [],
+          local_brand_matches: Array.isArray(recipeRecord.local_brand_matches) ? recipeRecord.local_brand_matches : [],
+          artist_tips: recipeRecord.artist_tips || ''
+        };
+
+        UI.exportRecipeAsPng(adaptedRecipe);
+      }
+
+      // 6. Hapus Resep dari Proyek
       else if (action === 'delete-recipe') {
         const confirmed = window.confirm('Hapus resep ini dari proyek?');
         if (!confirmed) return;
@@ -757,12 +783,44 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // ==========================================
-  // 6. SAVE RECIPE MODAL WORKFLOW
+  // 6. EXPORT RECIPE PNG & SAVE WORKFLOW
   // ==========================================
 
-  // Buka Modal Simpan Resep (Event delegation pada tombol di Recipe Card)
+  // Fungsi Ekspor Resep Aktif ke Gambar PNG
+  function exportCurrentActiveRecipeAsPng() {
+    if (!currentActiveRecipe) {
+      try {
+        const cached = localStorage.getItem('muralmix_last_recipe');
+        if (cached) currentActiveRecipe = JSON.parse(cached);
+      } catch (_) {}
+    }
+
+    if (!currentActiveRecipe) {
+      UI.showToast('Belum ada resep aktif untuk diekspor. Silakan racik warna terlebih dahulu.', 'warning');
+      return;
+    }
+
+    UI.exportRecipeAsPng(currentActiveRecipe);
+  }
+
+  // Tombol Ekspor PNG di Atas Bagian Hasil (Section Results)
+  if (btnExportRecipe) {
+    btnExportRecipe.addEventListener('click', () => {
+      exportCurrentActiveRecipeAsPng();
+    });
+  }
+
+  // Delegasi Event Klik untuk Tombol Ekspor PNG di Dalam Kartu Resep
+  document.addEventListener('click', (e) => {
+    const exportTrigger = e.target.closest('#btn-card-export-png, .btn-card-export-png');
+    if (exportTrigger) {
+      exportCurrentActiveRecipeAsPng();
+    }
+  });
+
+  // Buka Modal Simpan Resep (Event delegation pada tombol di Recipe Card & Header)
   document.addEventListener('click', async (e) => {
-    const trigger = e.target.closest('#btn-save-recipe-trigger');
+    const trigger = e.target.closest('#btn-save-recipe-trigger, #btn-save-project');
     if (!trigger) return;
 
     if (!currentActiveRecipe) {
