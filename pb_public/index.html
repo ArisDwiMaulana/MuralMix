@@ -11,7 +11,7 @@
   <script src="/libs/tailwindcss.browser.js"></script>
   
   <!-- Custom Application Styling -->
-  <link rel="stylesheet" href="/css/app.css?v=5.1">
+  <link rel="stylesheet" href="/css/app.css?v=7.0">
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen font-sans antialiased selection:bg-slate-700 selection:text-white flex flex-col">
 
@@ -119,7 +119,7 @@
             </div>
 
             <!-- Lighting Disclaimer Box -->
-            <div class="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs leading-relaxed space-y-1">
+            <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs leading-relaxed space-y-1">
               <div class="flex items-center gap-1.5 font-semibold text-amber-200">
                 <svg class="w-4 h-4 shrink-0 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
@@ -127,19 +127,35 @@
                 Disclaimer Pencahayaan Lokasi
               </div>
               <p class="text-slate-300 text-[11px]">
-                Warna dari foto kamera sangat dipengaruhi oleh suhu lampu & bayangan. Untuk akurasi optimal, gunakan pencahayaan merata atau upload file desain digital murni.
+                Warna dari foto kamera sangat dipengaruhi suhu lampu & bayangan. Untuk akurasi optimal, gunakan pencahayaan merata atau unggah file desain digital.
               </p>
             </div>
           </div>
 
-          <button id="btn-open-camera" type="button" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-medium text-sm text-white bg-blue-600 hover:bg-blue-500 shadow-lg shadow-blue-500/20 transition">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
-            </svg>
-            Buka Kamera HP / Webcam
-          </button>
+          <!-- Dual Camera Options: Live Webcam + Native OS Camera -->
+          <div class="space-y-2">
+            <button id="btn-open-camera" type="button" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-medium text-sm text-white bg-blue-600 hover:bg-blue-500 shadow-lg shadow-blue-500/20 transition cursor-pointer">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+              </svg>
+              <span>Buka Live Webcam / Kamera</span>
+            </button>
+
+            <!-- Native OS Camera Label Trigger: Directly launches device camera hardware without event bubbling -->
+            <label for="native-camera-input" id="btn-native-camera-trigger" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-750 border border-slate-700 transition cursor-pointer">
+              <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
+              </svg>
+              <span>Kamera Bawaan HP (Native OS Capture)</span>
+            </label>
+          </div>
         </div>
+      </div>
+
+      <!-- Native OS Camera Capture Input: Placed safely outside of dropzone to prevent event bubbling -->
+      <input type="file" id="native-camera-input" accept="image/*" capture="environment" class="sr-only hidden">
+    </section>
       </div>
     </section>
 
@@ -413,6 +429,24 @@
         </button>
       </div>
 
+      <!-- Error / Fallback Banner (Muncul jika browser memblokir live webcam) -->
+      <div id="camera-error-banner" class="hidden p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs space-y-2">
+        <div class="flex items-start gap-2">
+          <svg class="w-4 h-4 shrink-0 text-amber-400 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+          </svg>
+          <p id="camera-error-text" class="text-[11px] leading-relaxed text-slate-300">
+            Akses live webcam dibatasi pada koneksi HTTP / browser ini. Anda tetap dapat menggunakan kamera bawaan HP (native).
+          </p>
+        </div>
+        <label for="native-camera-input" id="btn-modal-native-camera" class="w-full inline-flex items-center justify-center gap-2 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs transition cursor-pointer">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+          </svg>
+          Buka Kamera Bawaan HP Sekarang
+        </label>
+      </div>
+
       <!-- Live Video Element -->
       <div class="relative bg-black rounded-xl overflow-hidden aspect-video flex items-center justify-center">
         <video id="camera-video" autoplay playsinline class="w-full h-full object-cover"></video>
@@ -420,11 +454,16 @@
       </div>
 
       <!-- Controls -->
-      <div class="flex items-center justify-between pt-2">
-        <button id="btn-switch-camera" type="button" class="px-3 py-2 text-xs font-medium text-slate-300 bg-slate-800 rounded-xl hover:bg-slate-700 transition">
-          Ganti Kamera (Depan/Belakang)
-        </button>
-        <button id="btn-capture-photo" type="button" class="px-6 py-2.5 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-500 rounded-xl transition">
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+        <div class="flex items-center gap-2">
+          <button id="btn-switch-camera" type="button" class="px-3 py-2 text-xs font-medium text-slate-300 bg-slate-800 rounded-xl hover:bg-slate-750 border border-slate-700 transition cursor-pointer">
+            Ganti Kamera
+          </button>
+          <button id="btn-toggle-torch" type="button" class="hidden px-3 py-2 text-xs font-medium text-slate-300 bg-slate-800 rounded-xl hover:bg-slate-750 border border-slate-700 transition cursor-pointer" title="Nyalakan Senter Kamera">
+            🔦 Senter: Mati
+          </button>
+        </div>
+        <button id="btn-capture-photo" type="button" class="px-6 py-2.5 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-500 rounded-xl transition shadow-lg shadow-blue-900/30 cursor-pointer">
           Jepret & Cuplik Warna
         </button>
       </div>
@@ -637,11 +676,11 @@
   <script src="/libs/pocketbase.umd.js"></script>
 
   <!-- 2. Application Logic Modules -->
-  <script src="/js/ui-components.js?v=6.0"></script>
-  <script src="/js/canvas-engine.js?v=6.0"></script>
-  <script src="/js/color-extractor.js?v=6.0"></script>
-  <script src="/js/paint-calculator.js?v=6.0"></script>
-  <script src="/js/api-client.js?v=6.0"></script>
-  <script src="/js/app.js?v=6.0"></script>
+  <script src="/js/ui-components.js?v=7.0"></script>
+  <script src="/js/canvas-engine.js?v=7.0"></script>
+  <script src="/js/color-extractor.js?v=7.0"></script>
+  <script src="/js/paint-calculator.js?v=7.0"></script>
+  <script src="/js/api-client.js?v=7.0"></script>
+  <script src="/js/app.js?v=7.0"></script>
 </body>
 </html>

@@ -80,3 +80,35 @@
 .animate-picker-pulse {
   animation: picker-pulse 1.5s infinite;
 }
+
+/* Mobile & Touch Responsive Enhancements (Fase 7) */
+@media (max-width: 640px) {
+  /* Prevent horizontal overflow on ultra-narrow mobile screens */
+  body {
+    overflow-x: hidden;
+  }
+
+  /* Compact preset chips on small mobile */
+  .btn-volume-preset {
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
+    font-size: 10px;
+  }
+
+  /* Safe padding for bottom navigation and modals */
+  #projects-modal > div,
+  #save-recipe-modal > div,
+  #camera-modal > div {
+    max-height: 92vh;
+    padding: 1.25rem;
+  }
+}
+
+/* Video live aspect ratio */
+#camera-video {
+  transform: scaleX(1);
+  transition: transform 0.3s ease;
+}
+.camera-mirror {
+  transform: scaleX(-1);
+}

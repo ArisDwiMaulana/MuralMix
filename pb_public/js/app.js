@@ -34,13 +34,20 @@ document.addEventListener('DOMContentLoaded', () => {
   const selectedRgbLabel = document.getElementById('selected-rgb-label');
   const manualHexInput = document.getElementById('manual-hex-input');
 
-  // Camera Modal Elements
+  // Camera Modal Elements (Fase 7)
   const btnOpenCamera = document.getElementById('btn-open-camera');
+  const btnNativeCameraTrigger = document.getElementById('btn-native-camera-trigger');
+  const nativeCameraInput = document.getElementById('native-camera-input');
   const cameraModal = document.getElementById('camera-modal');
   const btnCloseCamera = document.getElementById('btn-close-camera');
   const cameraVideo = document.getElementById('camera-video');
   const btnCapturePhoto = document.getElementById('btn-capture-photo');
   const btnSwitchCamera = document.getElementById('btn-switch-camera');
+  const btnToggleTorch = document.getElementById('btn-toggle-torch');
+  const cameraErrorBanner = document.getElementById('camera-error-banner');
+  const cameraErrorText = document.getElementById('camera-error-text');
+  const btnModalNativeCamera = document.getElementById('btn-modal-native-camera');
+  let isTorchOn = false;
 
   // Projects Modal Elements
   const btnOpenProjects = document.getElementById('btn-open-projects');
@@ -200,7 +207,13 @@ document.addEventListener('DOMContentLoaded', () => {
   // 2. DROPZONE & FILE INPUT HANDLERS
   // ==========================================
   if (dropzoneArea && fileInput) {
-    dropzoneArea.addEventListener('click', () => fileInput.click());
+    dropzoneArea.addEventListener('click', (e) => {
+      // Pastikan klik pada input atau label di dalamnya tidak memicu event loop
+      if (e.target === fileInput || e.target.tagName === 'INPUT' || e.target.closest('#native-camera-input')) {
+        return;
+      }
+      fileInput.click();
+    });
 
     dropzoneArea.addEventListener('dragover', (e) => {
       e.preventDefault();
@@ -273,28 +286,101 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // ==========================================
-  // 3. CAMERA CAPTURE ENGINE
+  // 3. CAMERA CAPTURE ENGINE (FASE 7)
   // ==========================================
+
+  // Native OS Camera Input (Fallback untuk HP & Insecure HTTP Context)
+  if (nativeCameraInput) {
+    nativeCameraInput.addEventListener('change', (e) => {
+      if (e.target.files && e.target.files.length > 0) {
+        handleImageFile(e.target.files[0]);
+        if (cameraModal && !cameraModal.classList.contains('hidden')) {
+          CanvasEngine.stopCamera();
+          cameraModal.classList.add('hidden');
+        }
+      }
+    });
+  }
+
+  // Tombol Kamera Native di dalam Modal Live Webcam
+  if (btnModalNativeCamera) {
+    btnModalNativeCamera.addEventListener('click', () => {
+      CanvasEngine.stopCamera();
+      if (cameraModal) cameraModal.classList.add('hidden');
+      // Label for native-camera-input secara otomatis memicu input capture native di level browser
+    });
+  }
+
+  // Live Webcam Modal Controller
   if (btnOpenCamera && cameraModal) {
     btnOpenCamera.addEventListener('click', async () => {
+      if (cameraErrorBanner) cameraErrorBanner.classList.add('hidden');
+
+      // Selalu buka modal agar feedback visual jelas kepada pengguna
       cameraModal.classList.remove('hidden');
+
+      // Deteksi apakah peramban mendukung live webcam stream (misal: diblokir jika HTTP LAN non-localhost)
+      if (!CanvasEngine.isCameraSupported()) {
+        const isSecure = typeof window !== 'undefined' && window.isSecureContext !== false;
+        const msg = !isSecure
+          ? 'Akses live webcam diblokir peramban karena dibuka via koneksi HTTP jaringan (bukan HTTPS/localhost). Silakan gunakan tombol "Buka Kamera Bawaan HP Sekarang" di bawah ini.'
+          : 'Fitur live stream webcam tidak didukung pada peramban ini. Silakan gunakan opsi kamera bawaan HP.';
+        if (cameraErrorBanner && cameraErrorText) {
+          cameraErrorText.textContent = msg;
+          cameraErrorBanner.classList.remove('hidden');
+        }
+        UI.showToast(msg, 'warning');
+        return;
+      }
+
       const res = await CanvasEngine.startCamera(cameraVideo, 'environment');
       if (!res.success) {
-        UI.showToast('Gagal mengakses kamera. Periksa izin kamera pada browser Anda.', 'error');
-        cameraModal.classList.add('hidden');
+        if (cameraErrorBanner && cameraErrorText) {
+          cameraErrorText.textContent = res.message;
+          cameraErrorBanner.classList.remove('hidden');
+        }
+        UI.showToast(res.message, 'error');
+      } else {
+        // Cek dukungan senter kamera (torch)
+        if (btnToggleTorch) {
+          if (CanvasEngine.supportsTorch()) {
+            btnToggleTorch.classList.remove('hidden');
+            btnToggleTorch.textContent = '🔦 Senter: Mati';
+            isTorchOn = false;
+          } else {
+            btnToggleTorch.classList.add('hidden');
+          }
+        }
       }
     });
 
     btnCloseCamera.addEventListener('click', () => {
       CanvasEngine.stopCamera();
       cameraModal.classList.add('hidden');
+      if (cameraErrorBanner) cameraErrorBanner.classList.add('hidden');
     });
 
     if (btnSwitchCamera) {
       btnSwitchCamera.addEventListener('click', async () => {
         const res = await CanvasEngine.switchCamera(cameraVideo);
         if (!res.success) {
-          UI.showToast('Gagal mengganti kamera.', 'error');
+          UI.showToast(res.message || 'Gagal mengganti kamera.', 'error');
+        } else {
+          UI.showToast(`Kamera beralih ke mode ${res.facingMode === 'user' ? 'Depan' : 'Belakang'}.`, 'info');
+        }
+      });
+    }
+
+    if (btnToggleTorch) {
+      btnToggleTorch.addEventListener('click', async () => {
+        isTorchOn = !isTorchOn;
+        const ok = await CanvasEngine.toggleTorch(isTorchOn);
+        if (ok) {
+          btnToggleTorch.textContent = isTorchOn ? '🔦 Senter: Nyala' : '🔦 Senter: Mati';
+        } else {
+          isTorchOn = false;
+          btnToggleTorch.textContent = '🔦 Senter: Mati';
+          UI.showToast('Gagal mengontrol senter kamera.', 'error');
         }
       });
     }
@@ -324,7 +410,7 @@ document.addEventListener('DOMContentLoaded', () => {
             UI.showToast('Foto dinding berhasil diambil dan siap dicuplik!', 'success');
           };
         } else {
-          UI.showToast('Gagal menangkap frame kamera.', 'error');
+          UI.showToast('Gagal menangkap frame video kamera.', 'error');
         }
       });
     }

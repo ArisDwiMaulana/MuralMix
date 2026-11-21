@@ -130,9 +130,16 @@ const CanvasEngine = (() => {
 
     loupeCanvas.classList.remove('hidden');
 
-    // Float with position fixed: exactly follows cursor/finger at the center of the circle
-    const loupeLeft = Math.round(clientX - LOUPE_CONFIG.radius);
-    const loupeTop = Math.round(clientY - LOUPE_CONFIG.radius);
+    // Float with position fixed: on touch, offset slightly above finger to prevent finger occlusion
+    const touchOffsetY = isTouch ? 85 : 0;
+    let loupeLeft = Math.round(clientX - LOUPE_CONFIG.radius);
+    let loupeTop = Math.round(clientY - LOUPE_CONFIG.radius - touchOffsetY);
+
+    // Clamping: ensure loupe stays fully visible inside viewport boundaries
+    const maxLeft = Math.max(8, (window.innerWidth || 360) - LOUPE_CONFIG.diameter - 10);
+    const maxTop = Math.max(8, (window.innerHeight || 640) - LOUPE_CONFIG.diameter - 10);
+    loupeLeft = Math.max(10, Math.min(loupeLeft, maxLeft));
+    loupeTop = Math.max(10, Math.min(loupeTop, maxTop));
 
     loupeCanvas.style.position = 'fixed';
     loupeCanvas.style.left = `${loupeLeft}px`;
@@ -465,63 +472,169 @@ const CanvasEngine = (() => {
     },
 
     // ==========================================
-    // Camera Stream Controller
+    // Camera Stream Controller (Fase 7)
     // ==========================================
+
+    /**
+     * Cek apakah API MediaDevices didukung pada browser dan lingkungan saat ini
+     */
+    isCameraSupported() {
+      return !!(typeof navigator !== 'undefined' && navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function');
+    },
+
+    /**
+     * Dapatkan facing mode aktif ('environment' atau 'user')
+     */
+    getActiveFacingMode() {
+      return activeFacingMode;
+    },
+
+    /**
+     * Memulai stream kamera dengan multi-level fallback dan diagnosa error yang jelas
+     */
     async startCamera(videoElement, facingMode = 'environment') {
       this.stopCamera();
       activeFacingMode = facingMode;
 
-      try {
-        const constraints = {
+      if (!this.isCameraSupported()) {
+        const isSecure = typeof window !== 'undefined' && window.isSecureContext !== false;
+        let msg = 'Fitur live webcam tidak didukung pada browser ini.';
+        if (!isSecure) {
+          msg = 'Akses live webcam diblokir oleh peramban karena dibuka melalui koneksi HTTP (bukan HTTPS atau localhost). Silakan gunakan opsi tombol "Kamera Bawaan HP" untuk tetap memotret dinding secara aman.';
+        }
+        return {
+          success: false,
+          code: 'UNSUPPORTED_OR_INSECURE',
+          message: msg
+        };
+      }
+
+      // Daftar kandidat constraints dari spesifik hingga generik
+      const constraintCandidates = [
+        {
           video: {
             facingMode: { ideal: facingMode },
             width: { ideal: 1280 },
             height: { ideal: 720 }
           },
           audio: false
-        };
-        cameraStream = await navigator.mediaDevices.getUserMedia(constraints);
-        if (videoElement) {
-          videoElement.srcObject = cameraStream;
+        },
+        {
+          video: {
+            facingMode: { ideal: facingMode }
+          },
+          audio: false
+        },
+        {
+          video: true,
+          audio: false
         }
-        return { success: true, stream: cameraStream };
-      } catch (err) {
-        console.warn('CanvasEngine: Ideal camera constraints failed, trying generic fallback:', err);
+      ];
+
+      let lastError = null;
+
+      for (const constraints of constraintCandidates) {
         try {
-          cameraStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+          cameraStream = await navigator.mediaDevices.getUserMedia(constraints);
           if (videoElement) {
             videoElement.srcObject = cameraStream;
+            await videoElement.play().catch(() => {});
           }
-          return { success: true, stream: cameraStream };
-        } catch (fallbackErr) {
-          return { success: false, error: fallbackErr };
+          return {
+            success: true,
+            stream: cameraStream,
+            facingMode: activeFacingMode
+          };
+        } catch (err) {
+          lastError = err;
+          // Lanjutkan ke fallback berikutnya jika resolusi atau constraint ditolak
+          if (err.name === 'OverconstrainedError' || err.name === 'ConstraintNotSatisfiedError') {
+            continue;
+          }
+          // Jika permission ditolak atau hardware sibuk, hentikan percobaan
+          break;
         }
       }
+
+      // Pesan error terjemahan Bahasa Indonesia yang ramah seniman
+      let userFriendlyMessage = 'Gagal mengakses kamera.';
+      if (lastError) {
+        if (lastError.name === 'NotAllowedError' || lastError.name === 'PermissionDeniedError') {
+          userFriendlyMessage = 'Izin kamera ditolak. Silakan izinkan akses kamera pada ikon setelan di sebelah kiri address bar peramban Anda.';
+        } else if (lastError.name === 'NotFoundError' || lastError.name === 'DevicesNotFoundError') {
+          userFriendlyMessage = 'Hardware kamera/webcam tidak terdeteksi pada perangkat ini.';
+        } else if (lastError.name === 'NotReadableError' || lastError.name === 'TrackStartError') {
+          userFriendlyMessage = 'Kamera sedang aktif digunakan oleh aplikasi lain (Zoom, Google Meet, OBS, dll). Tutup aplikasi tersebut dan coba kembali.';
+        } else if (lastError.name === 'OverconstrainedError') {
+          userFriendlyMessage = 'Perangkat kamera tidak mendukung spesifikasi resolusi yang diminta.';
+        } else if (lastError.message) {
+          userFriendlyMessage = `Gagal mengakses kamera: ${lastError.message}`;
+        }
+      }
+
+      return {
+        success: false,
+        code: lastError ? lastError.name : 'UNKNOWN_ERROR',
+        message: userFriendlyMessage,
+        rawError: lastError
+      };
     },
 
     stopCamera() {
       if (cameraStream) {
-        cameraStream.getTracks().forEach(track => track.stop());
+        cameraStream.getTracks().forEach(track => {
+          track.stop();
+        });
         cameraStream = null;
       }
     },
 
-    switchCamera(videoElement) {
+    async switchCamera(videoElement) {
       activeFacingMode = activeFacingMode === 'environment' ? 'user' : 'environment';
       return this.startCamera(videoElement, activeFacingMode);
     },
 
     /**
-     * Jepret frame video kamera dan render ke canvas
+     * Cek apakah kamera mendukung fitur flashlight/torch
+     */
+    supportsTorch() {
+      if (!cameraStream) return false;
+      const track = cameraStream.getVideoTracks()[0];
+      if (!track || !track.getCapabilities) return false;
+      const capabilities = track.getCapabilities();
+      return !!capabilities.torch;
+    },
+
+    /**
+     * Nyalakan / matikan senter kamera jika didukung
+     */
+    async toggleTorch(enabled) {
+      if (!this.supportsTorch()) return false;
+      const track = cameraStream.getVideoTracks()[0];
+      try {
+        await track.applyConstraints({
+          advanced: [{ torch: !!enabled }]
+        });
+        return true;
+      } catch (_) {
+        return false;
+      }
+    },
+
+    /**
+     * Jepret frame video kamera dan render ke Image element
      */
     captureCameraToImage(videoElement) {
-      if (!videoElement || !videoElement.videoWidth) return null;
+      if (!videoElement) return null;
+      const width = videoElement.videoWidth || 1280;
+      const height = videoElement.videoHeight || 720;
+      if (width === 0 || height === 0) return null;
 
       const snapCanvas = document.createElement('canvas');
-      snapCanvas.width = videoElement.videoWidth;
-      snapCanvas.height = videoElement.videoHeight;
+      snapCanvas.width = width;
+      snapCanvas.height = height;
       const snapCtx = snapCanvas.getContext('2d');
-      snapCtx.drawImage(videoElement, 0, 0);
+      snapCtx.drawImage(videoElement, 0, 0, width, height);
 
       const img = new Image();
       img.src = snapCanvas.toDataURL('image/jpeg', 0.95);
