@@ -1,7 +1,6 @@
 /**
  * MuralMix AI — API Client & Communication Layer
- * Fase 5: Penghubung frontend dengan backend PocketBase (/api/mix-paint)
- * didukung Google Gemini 3.5 Flash, offline caching & graceful fallback ke PaintCalculator.
+ * didukung Google Gemini 3.5 Flash Lite, offline caching & graceful fallback ke PaintCalculator.
  */
 
 const ApiClient = (() => {
@@ -55,7 +54,7 @@ const ApiClient = (() => {
 
     /**
      * Racik Cat Tunggal (Single Color Mixing)
-     * Mengirim ke /api/mix-paint (Gemini 3.5 Flash).
+     * Mengirim ke /api/mix-paint (Gemini 3.5 Flash Lite).
      * Menerima volume cat langsung (Liter atau mL).
      * Jika terjadi kegagalan jaringan atau kuota, otomatis fallback ke PaintCalculator lokal.
      */

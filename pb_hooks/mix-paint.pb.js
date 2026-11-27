@@ -113,8 +113,23 @@ Tugas Anda:
 
 Format output HARUS selalu berupa JSON yang mematuhi skema yang ditentukan.`;
 
-        const model = "gemini-3.5-flash";
+        const model = $os.getenv("GEMINI_MODEL") || "gemini-3.5-flash-lite";
         const apiUrl = "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent?key=" + apiKey;
+
+        const generationConfig = {
+            responseMimeType: "application/json",
+            responseSchema: paintRecipeSchema,
+            temperature: 0.2,
+            maxOutputTokens: 2048
+        };
+
+        // Model Gemini 3.x (seperti gemini-3.8-flash) menggunakan thinkingLevel ("low", "medium", "high")
+        // Sedangkan model generasi sebelumnya menggunakan thinkingBudget
+        if (model.indexOf("3.") !== -1) {
+            generationConfig.thinkingConfig = { thinkingLevel: "low" };
+        } else {
+            generationConfig.thinkingConfig = { thinkingBudget: 0 };
+        }
 
         const res = $http.send({
             url: apiUrl,
@@ -124,13 +139,7 @@ Format output HARUS selalu berupa JSON yang mematuhi skema yang ditentukan.`;
             },
             body: JSON.stringify({
                 contents: [{ parts: [{ text: prompt }] }],
-                generationConfig: {
-                    responseMimeType: "application/json",
-                    responseSchema: paintRecipeSchema,
-                    thinkingConfig: { thinkingBudget: 0 },
-                    temperature: 0.2,
-                    maxOutputTokens: 2048
-                }
+                generationConfig: generationConfig
             }),
             timeout: 35
         });
@@ -145,14 +154,26 @@ Format output HARUS selalu berupa JSON yang mematuhi skema yang ditentukan.`;
 
         const jsonRes = res.json || JSON.parse(res.raw);
         const candidate = jsonRes.candidates && jsonRes.candidates[0];
-        if (!candidate || !candidate.content || !candidate.content.parts || !candidate.content.parts[0]) {
+        if (!candidate || !candidate.content || !candidate.content.parts || !candidate.content.parts.length) {
             return e.json(502, {
                 status: "error",
                 message: "Format respons dari AI tidak valid."
             });
         }
 
-        const recipeData = JSON.parse(candidate.content.parts[0].text);
+        // Cari part yang berisi teks JSON (mengantisipasi jika ada part thinking terpisah)
+        let textPart = candidate.content.parts.find(p => p.text && !p.thought);
+        if (!textPart) {
+            textPart = candidate.content.parts[candidate.content.parts.length - 1];
+        }
+        if (!textPart || !textPart.text) {
+            return e.json(502, {
+                status: "error",
+                message: "Format respons dari AI tidak valid."
+            });
+        }
+
+        const recipeData = JSON.parse(textPart.text);
         if (recipeData.simulated_physical_hex && !recipeData.simulated_physical_hex.startsWith("#")) {
             recipeData.simulated_physical_hex = "#" + recipeData.simulated_physical_hex;
         }

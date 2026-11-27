@@ -494,7 +494,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // Tombol Racik Cat Tunggal Utama (Gemini 3.5 Flash)
+  // Tombol Racik Cat Tunggal Utama (Gemini 3.5 Flash Lite)
   if (btnMixSingle) {
     btnMixSingle.addEventListener('click', async () => {
       const color = CanvasEngine.getSelectedColor();
@@ -510,7 +510,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       UI.setAILoading(
         true,
-        'Google Gemini 3.5 Flash Sedang Meracik Pigmen...',
+        'Google Gemini 3.5 Flash Lite Sedang Meracik Pigmen...',
         `Menganalisis warna ${hex} dan menghitung formula pigmen fisik untuk total ${vol.displayLiters} Liter (${vol.displayMl} mL).`
       );
 
@@ -530,7 +530,7 @@ document.addEventListener('DOMContentLoaded', () => {
           sectionResults.scrollIntoView({ behavior: 'smooth' });
 
           if (result.source === 'ai') {
-            UI.showToast(`Resep cat ${result.data.color_name_id || hex} berhasil diracik oleh Gemini 3.5 Flash!`, 'success');
+            UI.showToast(`Resep cat ${result.data.color_name_id || hex} berhasil diracik oleh Gemini 3.5 Flash Lite!`, 'success');
           } else {
             UI.showToast(`Resep cat ${result.data.color_name_id || hex} dihasilkan oleh mesin formulasi lokal. ${result.fallbackReason || ''}`, 'info');
           }

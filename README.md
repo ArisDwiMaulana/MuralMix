@@ -9,7 +9,7 @@ Platform web lightweight berarsitektur client-side dan micro-backend untuk senim
 - **Dual Image Input**: Pengunggahan file (.png, .jpg, .webp) & potret kamera langsung (dengan disclaimer kondisi pencahayaan).
 - **Interactive Eyedropper & Loupe Magnifier**: Pencuplik warna presisi dengan kaca pembesar 10x dan crosshair pixel.
 - **Auto-Extract Dominant Palette**: Ekstraksi 5–10 warna utama secara otomatis menggunakan algoritma K-Means clustering.
-- **AI Paint Mixing Engine**: Menghitung rasio persentase pigmen cat dasar (Putih, Hitam, Merah, Kuning, Biru) dan langkah pencampuran via Google Gemini 2.5 Flash.
+- **AI Paint Mixing Engine**: Menghitung rasio persentase pigmen cat dasar (Putih, Hitam, Merah, Kuning, Biru) dan langkah pencampuran via Google Gemini 3.5 Flash Lite.
 - **Paint Volume Scaling**: Menghitung takaran nyata dalam Liter & milliliter berdasarkan luas dinding mural ($\text{m}^2$).
 - **Batch Processing**: Menghitung resep untuk beberapa warna sekaligus dalam satu panggilan API.
 - **Database & Storage**: PocketBase + SQLite untuk menyimpan proyek dan resep cat.

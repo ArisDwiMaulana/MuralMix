@@ -64,7 +64,7 @@ const UI = {
       overlay.classList.add('hidden');
       // Reset default text
       const titleEl = overlay.querySelector('h3');
-      if (titleEl) titleEl.textContent = 'Google Gemini 3.5 Flash Sedang Meracik Pigmen...';
+      if (titleEl) titleEl.textContent = 'Google Gemini 3.5 Flash Lite Sedang Meracik Pigmen...';
       const subEl = overlay.querySelector('p');
       if (subEl) subEl.textContent = 'Menganalisis panjang gelombang warna & mengalkulasi takaran pigmen fisik dalam satuan mililiter.';
     }
