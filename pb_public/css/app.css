@@ -90,9 +90,13 @@
 
   /* Compact preset chips on small mobile */
   .btn-volume-preset {
-    padding-left: 0.5rem;
-    padding-right: 0.5rem;
-    font-size: 10px;
+    padding-left: 0.25rem;
+    padding-right: 0.25rem;
+    font-size: 11px;
+    height: 32px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
   }
 
   /* Safe padding for bottom navigation and modals */
@@ -101,6 +105,18 @@
   #camera-modal > div {
     max-height: 92vh;
     padding: 1.25rem;
+  }
+
+  /* Section 4 & Section 5 Mobile Ergonomics */
+  #btn-mix-single {
+    min-height: 60px;
+  }
+
+  #section-results .btn-action-mobile,
+  #btn-card-export-png,
+  #btn-save-recipe-trigger {
+    font-size: 11px;
+    min-height: 36px;
   }
 }
 

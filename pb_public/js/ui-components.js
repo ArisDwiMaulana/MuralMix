@@ -136,17 +136,17 @@ ${recipe.artist_tips || '-'}
       else if (nameLower.includes('putih') || nameLower.includes('white')) bgStyle = '#f8fafc';
 
       return `
-        <div class="space-y-1.5 p-3 rounded-xl bg-slate-800/40 border border-slate-700/40">
-          <div class="flex items-center justify-between text-xs font-semibold">
-            <span class="flex items-center gap-2 text-slate-200">
-              <span class="w-3.5 h-3.5 rounded-full border border-slate-500/60 shadow-sm flex-shrink-0" style="background-color: ${bgStyle};"></span>
-              <span>${p.name}</span>
+        <div class="space-y-1.5 p-2.5 sm:p-3 rounded-xl bg-slate-800/40 border border-slate-700/40">
+          <div class="flex items-center justify-between gap-2 text-xs font-semibold">
+            <span class="flex items-center gap-1.5 sm:gap-2 text-slate-200 min-w-0">
+              <span class="w-3.5 h-3.5 rounded-full border border-slate-500/60 shadow-sm shrink-0" style="background-color: ${bgStyle};"></span>
+              <span class="truncate">${p.name}</span>
             </span>
-            <span class="text-slate-400 font-mono">
+            <span class="text-slate-400 font-mono text-[11px] sm:text-xs shrink-0">
               <span class="text-slate-300 font-bold">${p.percentage}%</span> • <strong class="text-white">${p.volume_ml} mL</strong>
             </span>
           </div>
-          <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+          <div class="w-full h-1.5 sm:h-2 rounded-full bg-slate-800 overflow-hidden">
             <div class="h-full rounded-full transition-all duration-500" style="width: ${p.percentage}%; background-color: ${bgStyle};"></div>
           </div>
         </div>
@@ -154,16 +154,16 @@ ${recipe.artist_tips || '-'}
     }).join('');
 
     const instructionsHtml = (recipe.instructions || []).map((step, idx) => `
-      <li class="flex items-start gap-3 text-xs text-slate-300 leading-relaxed">
+      <li class="flex items-start gap-2.5 sm:gap-3 p-2.5 sm:p-3 rounded-xl bg-slate-800/30 border border-slate-800/80 text-xs text-slate-300 leading-relaxed">
         <span class="flex items-center justify-center w-5 h-5 rounded-full bg-slate-800 text-slate-300 font-mono text-[10px] shrink-0 mt-0.5 border border-slate-700 font-bold">${idx + 1}</span>
-        <span>${step}</span>
+        <span class="flex-1">${step}</span>
       </li>
     `).join('');
 
     const brandsHtml = (recipe.local_brand_matches || []).map(b => `
-      <div class="p-2 rounded-lg bg-slate-800/80 border border-slate-700/80 text-xs">
+      <div class="p-2 sm:p-2.5 rounded-xl bg-slate-800/60 border border-slate-700/60 text-xs flex items-center justify-between gap-2">
         <span class="font-bold text-amber-400">${b.brand}:</span>
-        <span class="text-slate-200 ml-1 font-mono">${b.code_or_series}</span>
+        <span class="text-slate-200 font-mono truncate text-[11px] sm:text-xs">${b.code_or_series}</span>
       </div>
     `).join('');
 
@@ -179,67 +179,70 @@ ${recipe.artist_tips || '-'}
     const cardId = `recipe-card-${index}`;
 
     return `
-      <div id="${cardId}" class="p-6 sm:p-8 rounded-2xl bg-slate-900 border border-slate-800 space-y-6 shadow-xl transition-all">
+      <div id="${cardId}" class="p-4 sm:p-6 md:p-8 rounded-2xl bg-slate-900 border border-slate-800 space-y-5 sm:space-y-6 shadow-xl transition-all">
         
         <!-- Header: Color title & Comparison -->
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-800">
-          <div class="flex items-center gap-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 sm:pb-6 border-b border-slate-800">
+          <div class="flex items-center gap-3 sm:gap-4">
             
             <!-- Side-by-Side Digital vs Physical Swatch comparison -->
-            <div class="flex items-center -space-x-3 group relative">
-              <div class="w-14 h-14 rounded-2xl border-2 border-white/20 shadow-md relative z-10 transition-transform group-hover:scale-105" style="background-color: ${digitalHex};" title="Target Warna Digital (HEX: ${digitalHex})">
-                <span class="absolute bottom-1 left-1.5 text-[8px] font-bold font-mono px-1 rounded bg-black/60 text-white">DIGITAL</span>
+            <div class="flex items-center -space-x-3 group relative shrink-0">
+              <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl border-2 border-white/20 shadow-md relative z-10 transition-transform group-hover:scale-105" style="background-color: ${digitalHex};" title="Target Warna Digital (HEX: ${digitalHex})">
+                <span class="absolute bottom-1 left-1 sm:left-1.5 text-[7px] sm:text-[8px] font-bold font-mono px-1 rounded bg-black/70 text-white">DIGITAL</span>
               </div>
-              <div class="w-14 h-14 rounded-2xl border-2 border-white/30 shadow-md relative z-20 transition-transform group-hover:scale-105" style="background-color: ${physicalHex};" title="Simulasi Hasil Campuran Fisik Cat (HEX: ${physicalHex})">
-                <span class="absolute bottom-1 right-1.5 text-[8px] font-bold font-mono px-1 rounded bg-black/60 text-amber-300">FISIK</span>
+              <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl border-2 border-white/30 shadow-md relative z-20 transition-transform group-hover:scale-105" style="background-color: ${physicalHex};" title="Simulasi Hasil Campuran Fisik Cat (HEX: ${physicalHex})">
+                <span class="absolute bottom-1 right-1 sm:right-1.5 text-[7px] sm:text-[8px] font-bold font-mono px-1 rounded bg-black/70 text-amber-300">FISIK</span>
               </div>
             </div>
 
-            <div>
-              <div class="flex flex-wrap items-center gap-2">
-                <h3 class="text-xl font-bold text-white">${recipe.color_name_id || 'Warna Mural'}</h3>
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                <h3 class="text-lg sm:text-xl font-bold text-white leading-tight truncate">${recipe.color_name_id || 'Warna Mural'}</h3>
                 ${orderBadge}
                 ${dominanceBadge}
               </div>
-              <div class="flex flex-wrap items-center gap-2 text-xs font-mono text-slate-400 mt-1">
+              <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] sm:text-xs font-mono text-slate-400 mt-1">
                 <span>Target: <strong class="text-slate-200">${digitalHex}</strong></span>
-                <span>•</span>
-                <span>Simulasi Kering: <strong class="text-amber-300">${physicalHex}</strong></span>
-                <span class="text-slate-500 italic">(${recipe.color_name_en || ''})</span>
+                <span class="text-slate-600">•</span>
+                <span>Fisik: <strong class="text-amber-300">${physicalHex}</strong></span>
+                ${recipe.color_name_en ? `<span class="text-slate-500 italic block sm:inline">(${recipe.color_name_en})</span>` : ''}
               </div>
             </div>
           </div>
 
-          <div class="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center border-t sm:border-t-0 pt-3 sm:pt-0 border-slate-800">
-            <span class="text-xs text-slate-400">Kebutuhan Cat Warna Ini:</span>
-            <div class="text-2xl font-black font-mono text-emerald-400">
-              ${recipe.total_volume_liters} Liter
+          <!-- Volume Box (clean mobile presentation) -->
+          <div class="flex items-center justify-between sm:flex-col sm:items-end sm:justify-center p-3 sm:p-0 rounded-xl bg-slate-800/40 sm:bg-transparent border border-slate-700/40 sm:border-0">
+            <span class="text-xs text-slate-400">Kebutuhan Cat:</span>
+            <div class="text-right sm:text-right">
+              <div class="text-xl sm:text-2xl font-black font-mono text-emerald-400 leading-tight">
+                ${recipe.total_volume_liters} Liter
+              </div>
+              <span class="text-[10px] sm:text-[11px] font-mono text-slate-400 block">± ${Math.round(recipe.total_volume_liters * 1000).toLocaleString('id-ID')} mL</span>
             </div>
-            <span class="text-[11px] font-mono text-slate-500">± ${Math.round(recipe.total_volume_liters * 1000).toLocaleString('id-ID')} mL</span>
           </div>
         </div>
 
         <!-- Pigments Breakdown -->
         <div class="space-y-3">
-          <div class="flex items-center justify-between">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
             <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider">Komposisi Takaran Pigmen Dasar (100%)</h4>
             <span class="text-[11px] text-slate-500">Model Subtractive 5 Pigmen</span>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 sm:gap-2.5">
             ${pigmentsHtml}
           </div>
         </div>
 
         <!-- Step-by-step Instructions -->
-        <div class="space-y-3 pt-4 border-t border-slate-800">
+        <div class="space-y-3 pt-3 sm:pt-4 border-t border-slate-800">
           <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider">Petunjuk Peracikan Bertahap</h4>
-          <ul class="space-y-2.5">
+          <ul class="space-y-2 sm:space-y-2.5">
             ${instructionsHtml}
           </ul>
         </div>
 
         <!-- Local Brand Matches & Artist Tips -->
-        <div class="pt-4 border-t border-slate-800 grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="pt-3 sm:pt-4 border-t border-slate-800 grid grid-cols-1 md:grid-cols-2 gap-4">
           <div class="space-y-2">
             <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider">Rekomendasi Merek Cat Lokal</h4>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -247,7 +250,7 @@ ${recipe.artist_tips || '-'}
             </div>
           </div>
 
-          <div class="space-y-2 p-4 rounded-xl bg-slate-800/40 border border-slate-700/50 text-xs">
+          <div class="space-y-2 p-3.5 sm:p-4 rounded-xl bg-slate-800/40 border border-slate-700/50 text-xs">
             <div class="flex items-center gap-2">
               <span class="text-amber-400 text-sm">💡</span>
               <span class="font-bold text-slate-200">Tips Seniman Mural:</span>
@@ -257,32 +260,32 @@ ${recipe.artist_tips || '-'}
         </div>
 
         <!-- Action Bar: Salin & Simpan Resep -->
-        <div class="pt-4 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3">
-          <div class="flex items-center gap-2 text-xs text-slate-500">
-            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        <div class="pt-4 border-t border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-center gap-2 text-xs text-slate-400">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
             <span>Formula presisi siap diaplikasikan ke dinding</span>
           </div>
 
-          <div class="flex items-center gap-2">
-            <button type="button" id="btn-card-export-png" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer" title="Unduh Kartu Resep Ini sebagai Gambar PNG HD">
-              <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div class="grid grid-cols-3 sm:flex items-center gap-2 w-full sm:w-auto">
+            <button type="button" id="btn-card-export-png" class="inline-flex items-center justify-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer" title="Unduh Kartu Resep Ini sebagai Gambar PNG HD">
+              <svg class="w-3.5 h-3.5 text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
               </svg>
-              <span>Ekspor PNG</span>
+              <span>Ekspor</span>
             </button>
 
-            <button type="button" onclick="UI.copyRecipeToClipboard(${JSON.stringify(recipe).replace(/"/g, '&quot;')})" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
-              <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <button type="button" onclick="UI.copyRecipeToClipboard(${JSON.stringify(recipe).replace(/"/g, '&quot;')})" class="inline-flex items-center justify-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
+              <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/>
               </svg>
-              <span>Salin Resep</span>
+              <span>Salin</span>
             </button>
 
-            <button type="button" id="btn-save-recipe-trigger" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white shadow-md shadow-blue-900/30 transition cursor-pointer">
-              <svg class="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <button type="button" id="btn-save-recipe-trigger" class="inline-flex items-center justify-center gap-1 sm:gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white shadow-md shadow-blue-900/30 transition cursor-pointer">
+              <svg class="w-3.5 h-3.5 text-white shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/>
               </svg>
-              <span>Simpan ke Proyek</span>
+              <span>Simpan</span>
             </button>
           </div>
         </div>
