@@ -630,6 +630,14 @@
           </label>
           <textarea id="modal-input-project-notes" rows="2" placeholder="Catatan lokasi, dinding plesteran halus, dll..." class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 resize-none"></textarea>
         </div>
+
+        <!-- Opsi simpan resep aktif ke proyek baru -->
+        <div id="modal-include-active-recipe-container" class="flex items-center gap-2 pt-1 hidden">
+          <input type="checkbox" id="check-modal-include-recipe" checked class="w-4 h-4 rounded bg-slate-800 border-slate-700 text-blue-600 focus:ring-0">
+          <label for="check-modal-include-recipe" class="text-xs text-slate-300 cursor-pointer">
+            Simpan juga resep warna aktif (<span id="modal-include-recipe-name" class="text-white font-medium"></span>) ke proyek ini
+          </label>
+        </div>
       </div>
 
       <div class="pt-3 border-t border-slate-800 flex items-center justify-end gap-2">
@@ -680,11 +688,11 @@
   <script src="/libs/pocketbase.umd.js"></script>
 
   <!-- 2. Application Logic Modules -->
-  <script src="/js/ui-components.js?v=7.4"></script>
-  <script src="/js/canvas-engine.js?v=7.4"></script>
-  <script src="/js/color-extractor.js?v=7.4"></script>
-  <script src="/js/paint-calculator.js?v=7.4"></script>
-  <script src="/js/api-client.js?v=7.4"></script>
-  <script src="/js/app.js?v=7.4"></script>
+  <script src="/js/ui-components.js?v=7.5"></script>
+  <script src="/js/canvas-engine.js?v=7.5"></script>
+  <script src="/js/color-extractor.js?v=7.5"></script>
+  <script src="/js/paint-calculator.js?v=7.5"></script>
+  <script src="/js/api-client.js?v=7.5"></script>
+  <script src="/js/app.js?v=7.5"></script>
 </body>
 </html>

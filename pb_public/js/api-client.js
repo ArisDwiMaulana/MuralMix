@@ -9,6 +9,11 @@ const ApiClient = (() => {
     ? new PocketBase(window.location.origin)
     : null;
 
+  // Nonaktifkan auto-cancellation bawaan PocketBase agar request paralel (misal getProjectRecipes dari beberapa proyek sekaligus) tidak saling menggagalkan
+  if (pb && typeof pb.autoCancellation === 'function') {
+    pb.autoCancellation(false);
+  }
+
   // Timeout untuk permintaan AI (12 detik maksimal agar UI tetap responsif)
   const REQUEST_TIMEOUT_MS = 12000;
 
@@ -120,7 +125,8 @@ const ApiClient = (() => {
     async listProjects() {
       try {
         const records = await pb.collection('projects').getFullList({
-          sort: '-created'
+          sort: '-created',
+          requestKey: null
         });
         return { success: true, data: records };
       } catch (err) {
@@ -131,10 +137,11 @@ const ApiClient = (() => {
 
     async getProjectWithRecipes(projectId) {
       try {
-        const project = await pb.collection('projects').getOne(projectId);
+        const project = await pb.collection('projects').getOne(projectId, { requestKey: null });
         const recipes = await pb.collection('color_recipes').getFullList({
           filter: `project = "${projectId}"`,
-          sort: '-created'
+          sort: '-created',
+          requestKey: null
         });
         return { success: true, project, recipes };
       } catch (err) {
@@ -165,7 +172,7 @@ const ApiClient = (() => {
           };
         }
 
-        const record = await pb.collection('projects').create(body);
+        const record = await pb.collection('projects').create(body, { requestKey: null });
         return { success: true, data: record };
       } catch (err) {
         console.error('[ApiClient] Gagal membuat proyek:', err);
@@ -175,7 +182,7 @@ const ApiClient = (() => {
 
     async deleteProject(projectId) {
       try {
-        await pb.collection('projects').delete(projectId);
+        await pb.collection('projects').delete(projectId, { requestKey: null });
         return { success: true };
       } catch (err) {
         console.error('[ApiClient] Gagal menghapus proyek:', err);
@@ -194,13 +201,13 @@ const ApiClient = (() => {
           color_name: recipeData.color_name_id || recipeData.color_name || 'Warna Mural',
           simulated_physical_hex: (recipeData.simulated_physical_hex || recipeData.hex || '#FFFFFF').toUpperCase(),
           total_volume_liters: parseFloat(recipeData.total_volume_liters) || 1.0,
-          pigment_ratios: recipeData.pigments || [],
-          mixing_instructions: recipeData.instructions || [],
-          local_brand_matches: recipeData.local_brand_matches || [],
+          pigment_ratios: Array.isArray(recipeData.pigments) ? recipeData.pigments : (Array.isArray(recipeData.pigment_ratios) ? recipeData.pigment_ratios : []),
+          mixing_instructions: Array.isArray(recipeData.instructions) ? recipeData.instructions : (Array.isArray(recipeData.mixing_instructions) ? recipeData.mixing_instructions : []),
+          local_brand_matches: Array.isArray(recipeData.local_brand_matches) ? recipeData.local_brand_matches : [],
           artist_tips: recipeData.artist_tips || ''
         };
 
-        const record = await pb.collection('color_recipes').create(payload);
+        const record = await pb.collection('color_recipes').create(payload, { requestKey: null });
         return { success: true, data: record };
       } catch (err) {
         console.error('[ApiClient] Gagal menyimpan resep ke proyek:', err);
@@ -210,7 +217,7 @@ const ApiClient = (() => {
 
     async deleteRecipe(recipeId) {
       try {
-        await pb.collection('color_recipes').delete(recipeId);
+        await pb.collection('color_recipes').delete(recipeId, { requestKey: null });
         return { success: true };
       } catch (err) {
         console.error('[ApiClient] Gagal menghapus resep:', err);
@@ -222,7 +229,8 @@ const ApiClient = (() => {
       try {
         const records = await pb.collection('color_recipes').getFullList({
           filter: `project = "${projectId}"`,
-          sort: '-created'
+          sort: '-created',
+          requestKey: null
         });
         return { success: true, data: records };
       } catch (err) {

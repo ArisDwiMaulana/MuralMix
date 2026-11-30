@@ -577,7 +577,7 @@ document.addEventListener('DOMContentLoaded', () => {
   /**
    * Muat daftar proyek beserta resep-resepnya ke dalam modal
    */
-  async function fetchAndRenderProjectsModal(filterQuery = '') {
+  async function fetchAndRenderProjectsModal(filterQuery = '', expandedProjectId = null) {
     if (!projectsListContainer) return;
     projectsListContainer.innerHTML = '<p class="text-xs text-slate-500 text-center py-8">Memuat proyek dari database PocketBase...</p>';
 
@@ -605,10 +605,10 @@ document.addEventListener('DOMContentLoaded', () => {
     cachedProjectsWithRecipes = projectsWithRecipes;
 
     // Filter by query if user is searching
-    applyProjectsFilter(filterQuery);
+    applyProjectsFilter(filterQuery, expandedProjectId);
   }
 
-  function applyProjectsFilter(query = '') {
+  function applyProjectsFilter(query = '', expandedProjectId = null) {
     const q = query.trim().toLowerCase();
     let filtered = cachedProjectsWithRecipes;
 
@@ -625,7 +625,16 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     }
 
-    UI.renderProjectsList(filtered);
+    UI.renderProjectsList(filtered, expandedProjectId);
+
+    if (expandedProjectId) {
+      setTimeout(() => {
+        const el = document.getElementById(`project-card-${expandedProjectId}`);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      }, 100);
+    }
   }
 
   // Live filter search
@@ -735,7 +744,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const res = await ApiClient.deleteRecipe(recipeId);
         if (res.success) {
           UI.showToast('Resep berhasil dihapus dari proyek.', 'info');
-          fetchAndRenderProjectsModal(projectsSearchInput ? projectsSearchInput.value : '');
+          fetchAndRenderProjectsModal(projectsSearchInput ? projectsSearchInput.value : '', projectId);
         } else {
           UI.showToast(`Gagal menghapus resep: ${res.error || ''}`, 'error');
         }
@@ -945,7 +954,7 @@ document.addEventListener('DOMContentLoaded', () => {
           return;
         }
         const selectedOpt = selectTargetProject.options[selectTargetProject.selectedIndex];
-        projectTitle = selectedOpt ? selectedOpt.textContent : 'Proyek';
+        projectTitle = selectedOpt ? selectedOpt.textContent.trim() : 'Proyek';
 
         btnSubmitSaveRecipe.disabled = true;
         btnSubmitSaveRecipe.textContent = 'Menyimpan...';
@@ -962,7 +971,15 @@ document.addEventListener('DOMContentLoaded', () => {
         if (inputNewProjectNotes) inputNewProjectNotes.value = '';
 
         updateSavedProjectsBadge();
-        UI.showToast(`Resep ${currentActiveRecipe.color_name_id || currentActiveRecipe.hex} berhasil disimpan ke "${projectTitle}"!`, 'success');
+        const savedColorName = currentActiveRecipe.color_name_id || currentActiveRecipe.hex;
+        UI.showToast(`Resep "${savedColorName}" berhasil disimpan ke proyek "${projectTitle}"!`, 'success');
+
+        // Buka langsung modal koleksi proyek dengan accordion proyek tujuan otomatis terbuka
+        if (projectsModal) {
+          projectsModal.classList.remove('hidden');
+          if (projectsSearchInput) projectsSearchInput.value = '';
+          await fetchAndRenderProjectsModal('', targetProjectId);
+        }
       } else {
         UI.showToast(`Gagal menyimpan resep: ${recipeRes.error || ''}`, 'error');
       }
@@ -973,11 +990,25 @@ document.addEventListener('DOMContentLoaded', () => {
   // 7. STANDALONE CREATE NEW PROJECT MODAL
   // ==========================================
   if (btnCreateProjectModalTrigger && newProjectModal) {
+    const modalIncludeContainer = document.getElementById('modal-include-active-recipe-container');
+    const modalIncludeRecipeName = document.getElementById('modal-include-recipe-name');
+    const checkModalIncludeRecipe = document.getElementById('check-modal-include-recipe');
+
     btnCreateProjectModalTrigger.addEventListener('click', () => {
       newProjectModal.classList.remove('hidden');
       if (modalInputProjectTitle) modalInputProjectTitle.value = '';
       if (modalInputProjectVolume) modalInputProjectVolume.value = '';
       if (modalInputProjectNotes) modalInputProjectNotes.value = '';
+
+      // Tampilkan opsi ikut sertakan resep aktif jika resep tersedia di workspace
+      if (currentActiveRecipe && modalIncludeContainer && modalIncludeRecipeName) {
+        modalIncludeRecipeName.textContent = currentActiveRecipe.color_name_id || currentActiveRecipe.hex;
+        modalIncludeContainer.classList.remove('hidden');
+        if (checkModalIncludeRecipe) checkModalIncludeRecipe.checked = true;
+      } else if (modalIncludeContainer) {
+        modalIncludeContainer.classList.add('hidden');
+      }
+
       if (modalInputProjectTitle) modalInputProjectTitle.focus();
     });
 
@@ -1014,9 +1045,23 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (res.success) {
           newProjectModal.classList.add('hidden');
-          UI.showToast(`Proyek "${title}" berhasil dibuat!`, 'success');
+
+          let attachedRecipe = false;
+          if (checkModalIncludeRecipe && checkModalIncludeRecipe.checked && currentActiveRecipe) {
+            const recipeRes = await ApiClient.saveRecipeToProject(res.data.id, currentActiveRecipe);
+            if (recipeRes.success) {
+              attachedRecipe = true;
+            }
+          }
+
+          if (attachedRecipe) {
+            UI.showToast(`Proyek "${title}" dan resep "${currentActiveRecipe.color_name_id || currentActiveRecipe.hex}" berhasil disimpan!`, 'success');
+          } else {
+            UI.showToast(`Proyek "${title}" berhasil dibuat!`, 'success');
+          }
+
           updateSavedProjectsBadge();
-          fetchAndRenderProjectsModal(projectsSearchInput ? projectsSearchInput.value : '');
+          fetchAndRenderProjectsModal(projectsSearchInput ? projectsSearchInput.value : '', res.data.id);
         } else {
           UI.showToast(`Gagal membuat proyek: ${res.error || ''}`, 'error');
         }

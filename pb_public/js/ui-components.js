@@ -306,8 +306,10 @@ ${recipe.artist_tips || '-'}
 
   /**
    * Render daftar proyek tersimpan dalam modal koleksi
+   * @param {Array} projectsWithRecipes - Array objek { project, recipes }
+   * @param {string|null} expandedProjectId - ID proyek yang otomatis dibuka accordions-nya
    */
-  renderProjectsList(projectsWithRecipes = []) {
+  renderProjectsList(projectsWithRecipes = [], expandedProjectId = null) {
     const container = document.getElementById('projects-list-container');
     if (!container) return;
 
@@ -331,6 +333,7 @@ ${recipe.artist_tips || '-'}
     container.innerHTML = projectsWithRecipes.map((item) => {
       const p = item.project;
       const recipes = item.recipes || [];
+      const isExpanded = expandedProjectId && String(p.id) === String(expandedProjectId);
       const createdDate = p.created ? new Date(p.created).toLocaleDateString('id-ID', {
         day: 'numeric',
         month: 'short',
@@ -403,8 +406,14 @@ ${recipe.artist_tips || '-'}
         </p>
       `;
 
+      const cardBorderClass = isExpanded
+        ? 'border-blue-500/80 ring-1 ring-blue-500/50 shadow-blue-900/20'
+        : 'border-slate-800 hover:border-slate-700';
+      const accordionClass = isExpanded ? 'space-y-2 pt-2 border-t border-slate-800' : 'space-y-2 pt-2 border-t border-slate-800 hidden';
+      const chevronClass = isExpanded ? 'w-3.5 h-3.5 transition-transform rotate-180' : 'w-3.5 h-3.5 transition-transform';
+
       return `
-        <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 space-y-3 transition shadow-sm hover:border-slate-700">
+        <div id="project-card-${p.id}" class="rounded-2xl bg-slate-900/90 border ${cardBorderClass} p-4 space-y-3 transition shadow-sm">
           
           <!-- Project Header Row -->
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -436,7 +445,7 @@ ${recipe.artist_tips || '-'}
             <div class="flex items-center gap-2 shrink-0 self-end sm:self-center">
               <button type="button" data-action="toggle-project" data-project-id="${p.id}" class="btn-toggle-project inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
                 <span>Lihat Resep (${recipes.length})</span>
-                <svg class="w-3.5 h-3.5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg class="${chevronClass}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
                 </svg>
               </button>
@@ -456,7 +465,7 @@ ${recipe.artist_tips || '-'}
           </div>
 
           <!-- Collapsible Recipes Container -->
-          <div id="project-recipes-accordion-${p.id}" class="space-y-2 pt-2 border-t border-slate-800 hidden">
+          <div id="project-recipes-accordion-${p.id}" class="${accordionClass}">
             ${recipesRowsHtml}
           </div>
 
