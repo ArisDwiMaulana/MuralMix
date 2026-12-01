@@ -130,16 +130,12 @@ const CanvasEngine = (() => {
 
     loupeCanvas.classList.remove('hidden');
 
-    // Float with position fixed: on touch, offset slightly above finger to prevent finger occlusion
-    const touchOffsetY = isTouch ? 85 : 0;
-    let loupeLeft = Math.round(clientX - LOUPE_CONFIG.radius);
-    let loupeTop = Math.round(clientY - LOUPE_CONFIG.radius - touchOffsetY);
-
-    // Clamping: ensure loupe stays fully visible inside viewport boundaries
-    const maxLeft = Math.max(8, (window.innerWidth || 360) - LOUPE_CONFIG.diameter - 10);
-    const maxTop = Math.max(8, (window.innerHeight || 640) - LOUPE_CONFIG.diameter - 10);
-    loupeLeft = Math.max(10, Math.min(loupeLeft, maxLeft));
-    loupeTop = Math.max(10, Math.min(loupeTop, maxTop));
+    // Kunci titik tengah kaca pembesar agar tidak pernah keluar dari area gambar (atas, bawah, kiri, kanan)
+    const rect = mainCanvas.getBoundingClientRect();
+    const clampedClientX = Math.max(rect.left, Math.min(clientX, rect.right));
+    const clampedClientY = Math.max(rect.top, Math.min(clientY, rect.bottom));
+    const loupeLeft = Math.round(clampedClientX - LOUPE_CONFIG.radius);
+    const loupeTop = Math.round(clampedClientY - LOUPE_CONFIG.radius);
 
     loupeCanvas.style.position = 'fixed';
     loupeCanvas.style.left = `${loupeLeft}px`;
