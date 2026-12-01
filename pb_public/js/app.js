@@ -523,6 +523,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
         UI.setAILoading(false);
 
+        if (result.authExpired) {
+          setAuthenticatedUI(false);
+          UI.showToast(result.message || 'Sesi berakhir. Silakan login kembali.', 'error');
+          return;
+        }
+
         if (result.success && result.data) {
           currentActiveRecipe = result.data;
           UI.renderRecipeCard(result.data);
@@ -1088,11 +1094,102 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  // Inisialisasi awal badge proyek
-  updateSavedProjectsBadge();
+  // ==========================================
+  // 8. AUTH GATE & SESSION CONTROLLER
+  // ==========================================
+  const authGate = document.getElementById('auth-gate');
+  const loginForm = document.getElementById('login-form');
+  const loginIdentity = document.getElementById('login-identity');
+  const loginPassword = document.getElementById('login-password');
+  const loginError = document.getElementById('login-error');
+  const btnLoginSubmit = document.getElementById('btn-login-submit');
+  const appHeader = document.getElementById('app-header');
+  const appMain = document.getElementById('app-main');
+  const appFooter = document.getElementById('app-footer');
+  const navUserLabel = document.getElementById('nav-user-label');
+  const btnLogout = document.getElementById('btn-logout');
 
-  // Welcome Toast on load
-  setTimeout(() => {
-    UI.showToast('Selamat datang di MuralMix AI! Unggah gambar atau potret dinding untuk memulai.', 'info');
-  }, 600);
+  function setAuthenticatedUI(isAuthed) {
+    if (isAuthed) {
+      const user = ApiClient.getCurrentUser();
+      if (navUserLabel && user) {
+        navUserLabel.textContent = user.name || user.username || user.email || '';
+      }
+      if (authGate) authGate.classList.add('hidden');
+      if (appHeader) appHeader.classList.remove('hidden');
+      if (appMain) appMain.classList.remove('hidden');
+      if (appFooter) appFooter.classList.remove('hidden');
+      updateSavedProjectsBadge();
+    } else {
+      currentActiveRecipe = null;
+      cachedProjectsWithRecipes = [];
+      try { localStorage.removeItem('muralmix_last_recipe'); } catch (_) {}
+      if (savedProjectsBadge) savedProjectsBadge.textContent = '0';
+      if (navUserLabel) navUserLabel.textContent = '';
+      if (projectsModal) projectsModal.classList.add('hidden');
+      if (saveRecipeModal) saveRecipeModal.classList.add('hidden');
+      if (newProjectModal) newProjectModal.classList.add('hidden');
+      if (cameraModal && !cameraModal.classList.contains('hidden')) {
+        CanvasEngine.stopCamera();
+        cameraModal.classList.add('hidden');
+      }
+      if (appHeader) appHeader.classList.add('hidden');
+      if (appMain) appMain.classList.add('hidden');
+      if (appFooter) appFooter.classList.add('hidden');
+      if (authGate) authGate.classList.remove('hidden');
+      if (loginIdentity) loginIdentity.focus();
+    }
+  }
+
+  if (loginForm) {
+    loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (loginError) {
+        loginError.classList.add('hidden');
+        loginError.textContent = '';
+      }
+      if (btnLoginSubmit) {
+        btnLoginSubmit.disabled = true;
+        btnLoginSubmit.textContent = 'Memeriksa...';
+      }
+
+      const res = await ApiClient.login(
+        loginIdentity ? loginIdentity.value : '',
+        loginPassword ? loginPassword.value : ''
+      );
+
+      if (btnLoginSubmit) {
+        btnLoginSubmit.disabled = false;
+        btnLoginSubmit.textContent = 'Masuk';
+      }
+
+      if (res.success) {
+        if (loginPassword) loginPassword.value = '';
+        setAuthenticatedUI(true);
+        UI.showToast('Berhasil masuk ke MuralMix AI.', 'success');
+      } else if (loginError) {
+        loginError.textContent = 'Email/username atau password tidak valid.';
+        loginError.classList.remove('hidden');
+      }
+    });
+  }
+
+  if (btnLogout) {
+    btnLogout.addEventListener('click', () => {
+      ApiClient.logout();
+      setAuthenticatedUI(false);
+      UI.showToast('Anda telah keluar dari sesi.', 'info');
+    });
+  }
+
+  // Cek sesi auth saat halaman dimuat
+  (async () => {
+    const valid = await ApiClient.refreshAuth();
+    setAuthenticatedUI(valid);
+    if (valid) {
+      setTimeout(() => {
+        UI.showToast('Selamat datang di MuralMix AI! Unggah gambar atau potret dinding untuk memulai.', 'info');
+      }, 600);
+    }
+  })();
 });

@@ -45,6 +45,47 @@ const ApiClient = (() => {
       return pb;
     },
 
+    // ==========================================
+    // Autentikasi User (Login Only)
+    // ==========================================
+    isAuthenticated() {
+      return Boolean(pb && pb.authStore && pb.authStore.isValid && pb.authStore.record);
+    },
+
+    getCurrentUser() {
+      return pb && pb.authStore ? pb.authStore.record : null;
+    },
+
+    async login(identity, password) {
+      try {
+        const authData = await pb.collection('users').authWithPassword(
+          (identity || '').trim(),
+          password || '',
+          { requestKey: null }
+        );
+        return { success: true, user: authData.record };
+      } catch (err) {
+        return { success: false, error: err.message || 'Email/username atau password salah.' };
+      }
+    },
+
+    async refreshAuth() {
+      if (!this.isAuthenticated()) return false;
+      try {
+        await pb.collection('users').authRefresh({ requestKey: null });
+        return true;
+      } catch (_) {
+        pb.authStore.clear();
+        return false;
+      }
+    },
+
+    logout() {
+      if (pb && pb.authStore) {
+        pb.authStore.clear();
+      }
+    },
+
     /**
      * Cek status koneksi backend PocketBase
      */
@@ -76,11 +117,25 @@ const ApiClient = (() => {
       };
 
       try {
+        const headers = { 'Content-Type': 'application/json' };
+        if (pb && pb.authStore && pb.authStore.token) {
+          headers.Authorization = pb.authStore.token;
+        }
+
         const res = await fetchWithTimeout('/api/mix-paint', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers,
           body: JSON.stringify(payload)
         });
+
+        if (res.status === 401) {
+          this.logout();
+          return {
+            success: false,
+            authExpired: true,
+            message: 'Sesi login berakhir. Silakan masuk kembali.'
+          };
+        }
 
         const json = await res.json();
 
@@ -152,9 +207,15 @@ const ApiClient = (() => {
 
     async createProject({ title, targetVolumeLiters = 0, notes = '', imageBlob = null }) {
       try {
+        const currentUser = this.getCurrentUser();
+        if (!currentUser || !currentUser.id) {
+          return { success: false, error: 'Anda harus login terlebih dahulu.' };
+        }
+
         let body;
         if (imageBlob) {
           const formData = new FormData();
+          formData.append('user', currentUser.id);
           formData.append('title', title.trim());
           if (targetVolumeLiters > 0) {
             formData.append('target_volume_liters', targetVolumeLiters);
@@ -166,6 +227,7 @@ const ApiClient = (() => {
           body = formData;
         } else {
           body = {
+            user: currentUser.id,
             title: title.trim(),
             target_volume_liters: targetVolumeLiters > 0 ? targetVolumeLiters : 0,
             notes: notes ? notes.trim() : ''

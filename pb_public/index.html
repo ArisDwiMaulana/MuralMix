@@ -15,8 +15,42 @@
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen font-sans antialiased selection:bg-slate-700 selection:text-white flex flex-col">
 
+  <!-- AUTH LOGIN GATE (Login Only, Admin-Provisioned Accounts) -->
+  <div id="auth-gate" class="fixed inset-0 z-50 bg-slate-950 flex items-center justify-center p-4">
+    <div class="w-full max-w-sm rounded-2xl bg-slate-900 border border-slate-800 p-6 sm:p-7 shadow-2xl space-y-6">
+      <div class="flex items-center gap-3">
+        <img src="/assets/logo.svg" alt="MuralMix AI Logo" class="w-10 h-10 drop-shadow">
+        <div>
+          <h1 class="text-lg font-bold text-white tracking-tight">MuralMix AI</h1>
+          <p class="text-xs text-slate-400">Masuk untuk mengakses peracik cat & proyek</p>
+        </div>
+      </div>
+
+      <form id="login-form" class="space-y-4">
+        <div>
+          <label for="login-identity" class="block text-xs font-semibold text-slate-300 mb-1.5">Email atau Username</label>
+          <input type="text" id="login-identity" required autocomplete="username" placeholder="nama@email.com" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500">
+        </div>
+        <div>
+          <label for="login-password" class="block text-xs font-semibold text-slate-300 mb-1.5">Password</label>
+          <input type="password" id="login-password" required autocomplete="current-password" placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500">
+        </div>
+
+        <p id="login-error" class="hidden text-xs text-amber-400 bg-slate-800 border border-amber-500/40 rounded-xl px-3 py-2"></p>
+
+        <button id="btn-login-submit" type="submit" class="w-full py-2.5 px-4 rounded-xl text-sm font-semibold text-white bg-blue-600 hover:bg-blue-500 transition shadow-lg shadow-blue-900/20 cursor-pointer">
+          Masuk
+        </button>
+      </form>
+
+      <p class="text-[11px] text-slate-500 text-center pt-2 border-t border-slate-800">
+        Akses terbatas. Akun dibuat oleh administrator.
+      </p>
+    </div>
+  </div>
+
   <!-- TOP NAVBAR -->
-  <header class="sticky top-0 z-40 border-b border-slate-800 bg-slate-900/90 backdrop-blur-md">
+  <header id="app-header" class="hidden sticky top-0 z-40 border-b border-slate-800 bg-slate-900/90 backdrop-blur-md">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
       
       <!-- Brand & Logo -->
@@ -36,7 +70,9 @@
       </div>
 
       <!-- Quick Actions / Navigation -->
-      <div class="flex items-center gap-3">
+      <div class="flex items-center gap-2 sm:gap-3">
+        <span id="nav-user-label" class="hidden md:inline-block text-xs text-slate-400 font-mono truncate max-w-[140px]"></span>
+
         <button id="btn-open-projects" type="button" class="inline-flex items-center gap-2 px-3.5 py-1.5 text-sm font-medium text-slate-300 hover:text-white bg-slate-800/80 hover:bg-slate-700/80 rounded-lg border border-slate-700 transition">
           <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 19a2 2 0 01-2-2V7a2 2 0 012-2h4l2 2h4a2 2 0 012 2v1M5 19h14a2 2 0 002-2v-5a2 2 0 00-2-2H9a2 2 0 00-2 2v5a2 2 0 01-2 2z"/>
@@ -50,12 +86,19 @@
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
           </svg>
         </a>
+
+        <button id="btn-logout" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 rounded-lg border border-slate-700 transition cursor-pointer" title="Keluar dari akun">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+          </svg>
+          <span class="hidden sm:inline">Keluar</span>
+        </button>
       </div>
     </div>
   </header>
 
   <!-- MAIN WRAPPER -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+  <main id="app-main" class="hidden flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
 
     <!-- HERO / BANNER -->
     <section class="rounded-2xl bg-slate-900 p-6 sm:p-8 border border-slate-800">
@@ -670,7 +713,7 @@
   <div id="toast-container" class="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none"></div>
 
   <!-- FOOTER -->
-  <footer class="mt-auto border-t border-slate-800/80 bg-slate-900/60 py-6">
+  <footer id="app-footer" class="hidden mt-auto border-t border-slate-800/80 bg-slate-900/60 py-6">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
       <p>© 2026 MuralMix AI — Dirancang khusus untuk seniman mural & pengrajin DIY.</p>
       <div class="flex items-center gap-4">
@@ -688,11 +731,11 @@
   <script src="/libs/pocketbase.umd.js"></script>
 
   <!-- 2. Application Logic Modules -->
-  <script src="/js/ui-components.js?v=7.5"></script>
-  <script src="/js/canvas-engine.js?v=7.5"></script>
-  <script src="/js/color-extractor.js?v=7.5"></script>
-  <script src="/js/paint-calculator.js?v=7.5"></script>
-  <script src="/js/api-client.js?v=7.5"></script>
-  <script src="/js/app.js?v=7.5"></script>
+  <script src="/js/ui-components.js?v=7.6"></script>
+  <script src="/js/canvas-engine.js?v=7.6"></script>
+  <script src="/js/color-extractor.js?v=7.6"></script>
+  <script src="/js/paint-calculator.js?v=7.6"></script>
+  <script src="/js/api-client.js?v=7.6"></script>
+  <script src="/js/app.js?v=7.6"></script>
 </body>
 </html>

@@ -192,5 +192,5 @@ Format output HARUS selalu berupa JSON yang mematuhi skema yang ditentukan.`;
             caught_error: err.toString()
         });
     }
-});
+}, $apis.requireAuth());
 
